@@ -1,0 +1,2617 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>आरोग्यमेधा AI (ArogyaMedha AI) | Healthcare Dashboard</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --orange: #f47721;
+      --orange-dark: #d95d12;
+      --ink: #202633;
+      --muted: #77808e;
+      --line: #edf0f3;
+      --bg: #f7f8fa;
+      --white: #fff;
+      --sec-c1: #edf7fb;
+      --sec-c2: #f4f5ff;
+      --sec-c3: #effbf8;
+      --sec-accent: #168ba8;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      color: var(--ink);
+      font-family: 'DM Sans', Arial, sans-serif;
+      font-size: 14px;
+      position: relative;
+      isolation: isolate;
+      background: linear-gradient(125deg, var(--sec-c1), var(--sec-c2), var(--sec-c3), #f8f6ff);
+      background-size: 300% 300%;
+      animation: arogyaBg 26s ease infinite;
+      transition: background-color 0.8s ease;
+    }
+
+    @keyframes arogyaBg {
+      0%, 100% { background-position: 0% 50%; }
+      50% { background-position: 100% 50%; }
+    }
+
+    /* Interactive Section-Triggered Background Canvas & Ambient Layer */
+    #arogyaBgCanvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: -2;
+      pointer-events: none;
+      opacity: 0.25;
+      transition: opacity 0.85s ease;
+    }
+
+    body.bg-active #arogyaBgCanvas { opacity: 0.92; }
+
+    .bg-ambient-glow {
+      position: fixed;
+      inset: 0;
+      z-index: -1;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.9s ease, background 0.9s ease;
+      background:
+        radial-gradient(circle at 18% 22%, rgba(22, 139, 168, 0.14), transparent 42%),
+        radial-gradient(circle at 84% 76%, rgba(244, 119, 33, 0.12), transparent 45%);
+    }
+
+    body.bg-active .bg-ambient-glow { opacity: 1; }
+    body[data-active-section="overview"] .bg-ambient-glow {
+      background: radial-gradient(circle at 18% 22%, rgba(244, 119, 33, 0.14), transparent 45%), radial-gradient(circle at 82% 78%, rgba(22, 139, 168, 0.14), transparent 45%);
+    }
+    body[data-active-section="history"] .bg-ambient-glow {
+      background: radial-gradient(circle at 22% 28%, rgba(38, 130, 78, 0.15), transparent 45%), radial-gradient(circle at 80% 72%, rgba(22, 139, 168, 0.13), transparent 45%);
+    }
+    body[data-active-section="hospitals"] .bg-ambient-glow {
+      background: radial-gradient(circle at 20% 25%, rgba(57, 118, 199, 0.16), transparent 45%), radial-gradient(circle at 85% 75%, rgba(34, 154, 120, 0.14), transparent 45%);
+    }
+    body[data-active-section="prescription"] .bg-ambient-glow {
+      background: radial-gradient(circle at 22% 24%, rgba(16, 185, 129, 0.16), transparent 45%), radial-gradient(circle at 80% 76%, rgba(14, 165, 233, 0.15), transparent 46%);
+    }
+    body[data-active-section="assistant"] .bg-ambient-glow {
+      background: radial-gradient(circle at 20% 20%, rgba(119, 116, 233, 0.18), transparent 46%), radial-gradient(circle at 80% 80%, rgba(80, 201, 181, 0.16), transparent 46%);
+    }
+    body[data-active-section="userDispenser"] .bg-ambient-glow {
+      background: radial-gradient(circle at 20% 24%, rgba(22, 139, 168, 0.16), transparent 45%), radial-gradient(circle at 80% 76%, rgba(244, 119, 33, 0.14), transparent 45%);
+    }
+    body[data-active-section="admin"] .bg-ambient-glow,
+    body[data-active-section="dispenser"] .bg-ambient-glow,
+    body[data-active-section="machine"] .bg-ambient-glow {
+      background: radial-gradient(circle at 25% 22%, rgba(14, 165, 233, 0.16), transparent 45%), radial-gradient(circle at 78% 78%, rgba(109, 93, 252, 0.15), transparent 45%);
+    }
+
+    /* Official Brand Emblem */
+    .brand-logo-wrap {
+      width: 46px;
+      height: 46px;
+      flex: 0 0 46px;
+      border-radius: 13px;
+      background: radial-gradient(circle at 50% 42%, #135b66, #072f36);
+      display: grid;
+      place-items: center;
+      box-shadow: 0 6px 16px rgba(7, 56, 61, 0.25);
+      overflow: hidden;
+    }
+    .brand-logo-wrap svg { width: 40px; height: 40px; display: block; }
+
+    /* Login Screen Overlay */
+    .login-screen {
+      position: fixed;
+      inset: 0;
+      z-index: 1500;
+      display: grid;
+      place-items: center;
+      padding: 20px;
+      background: radial-gradient(circle at 15% 15%, rgba(22, 139, 168, 0.18), transparent 45%), linear-gradient(135deg, #f4f7fb, #eef8fc 55%, #fff5ee);
+      overflow-y: auto;
+    }
+    .login-screen.hidden { display: none !important; }
+    .login-card {
+      width: min(100%, 440px);
+      background: rgba(255, 255, 255, 0.96);
+      border: 1px solid rgba(226, 232, 240, 0.95);
+      border-radius: 22px;
+      padding: 32px;
+      box-shadow: 0 24px 60px rgba(15, 23, 42, 0.12);
+      backdrop-filter: blur(12px);
+    }
+    .login-card [hidden] { display: none !important; }
+    .login-brand { display: flex; align-items: center; gap: 12px; margin-bottom: 24px; }
+    .login-brand b { display: block; font: 800 15px Manrope, sans-serif; color: var(--ink); }
+    .login-brand small { font-size: 10px; font-weight: 700; letter-spacing: 2px; color: var(--orange); }
+    .login-card h1 { font: 800 24px Manrope, sans-serif; margin: 6px 0 8px; }
+    .login-subtitle { color: var(--muted); font-size: 13px; line-height: 1.5; margin: 0 0 18px; }
+    .login-card label { display: block; font-size: 12px; font-weight: 700; margin: 12px 0 6px; color: #334155; }
+    .login-card input {
+      width: 100%;
+      border: 1px solid #d7dfe8;
+      border-radius: 10px;
+      padding: 11px 13px;
+      font: 13px 'DM Sans', sans-serif;
+      outline-color: var(--orange);
+      background: #fff;
+    }
+    .field-error { display: block; min-height: 16px; color: #dc2626; font-size: 11px; margin-top: 4px; }
+    .login-submit { width: 100%; margin-top: 14px; display: flex; justify-content: center; align-items: center; gap: 8px; padding: 12px 16px; font-size: 13px; }
+    .account-switch { text-align: center; font-size: 12px; color: var(--muted); margin: 14px 0 0; }
+    .link-btn { border: 0; background: none; color: var(--orange); font: 700 12px 'DM Sans', sans-serif; cursor: pointer; padding: 0; }
+    .link-btn:hover { text-decoration: underline; }
+    .location-manual { margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--line); }
+
+    /* Sidebar */
+    .sidebar {
+      width: 254px;
+      background: rgba(255, 255, 255, 0.94);
+      backdrop-filter: blur(12px);
+      border-right: 1px solid var(--line);
+      position: fixed;
+      inset: 0 auto 0 0;
+      padding: 26px 16px;
+      display: flex;
+      flex-direction: column;
+      z-index: 20;
+    }
+    .brand { display: flex; align-items: center; gap: 11px; font: 800 14px Manrope, sans-serif; letter-spacing: .2px; margin: 0 6px 32px; color: #252b35; }
+    .brand small { font-size: 10px; color: var(--orange); letter-spacing: 1.5px; }
+    .nav-label, .eyebrow { font-size: 10px; font-weight: 700; letter-spacing: 1.5px; color: #9aa1ac; text-transform: uppercase; }
+    .nav-label { padding: 0 12px 10px; }
+    .admin-label { margin-top: 22px; }
+    .nav {
+      border: 0;
+      background: transparent;
+      text-align: left;
+      padding: 12px 12px;
+      border-radius: 10px;
+      color: #707988;
+      font: 600 13px 'DM Sans', sans-serif;
+      cursor: pointer;
+      margin: 2px 0;
+      display: flex;
+      gap: 12px;
+      align-items: center;
+      transition: background .2s, color .2s, transform .15s;
+    }
+    .nav:hover, .nav.active { background: #fff2e9; color: var(--orange); transform: translateX(2px); }
+    .sidebar-bottom { margin-top: auto; border-top: 1px solid var(--line); padding: 16px 4px 0; display: flex; gap: 10px; align-items: center; }
+    .profile-copy { min-width: 0; flex: 1; }
+    .profile-copy b { display: block; font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .profile-copy small { display: block; color: var(--muted); font-size: 11px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .role-label { font-size: 9px !important; font-weight: 800; letter-spacing: 1px; color: #168ba8 !important; margin-top: 2px; }
+    .role-label.admin-role { color: #b45309 !important; }
+    .logout-btn { border: 0; background: #f3f5f8; color: #475569; width: 32px; height: 32px; border-radius: 8px; cursor: pointer; font-weight: 700; }
+    .logout-btn:hover { background: #fee2e2; color: #b91c1c; }
+    .avatar { width: 34px; height: 34px; border-radius: 50%; background: #ffe4d1; color: #b84e0d; display: grid; place-items: center; font-weight: 800; flex-shrink: 0; }
+
+    /* Main Content & Topbar */
+    .main { margin-left: 254px; padding: 0 36px 90px; max-width: 1600px; }
+    .topbar { height: 92px; display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid rgba(237, 240, 243, 0.85); margin-bottom: 24px; gap: 12px; }
+    .topbar h1 { font: 800 22px Manrope, sans-serif; margin: 4px 0 0; }
+    .top-actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .signed-email-chip {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 6px 11px;
+      border-radius: 999px;
+      background: #f1f5f9;
+      color: #1e293b;
+      border: 1px solid #cbd5e1;
+      max-width: 230px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .bg-status-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 10px;
+      font-weight: 700;
+      padding: 7px 11px;
+      border-radius: 30px;
+      background: rgba(255, 255, 255, 0.88);
+      border: 1px solid #d5e6ef;
+      color: #466578;
+      cursor: pointer;
+    }
+    .bg-status-badge i { width: 7px; height: 7px; border-radius: 50%; background: #9aa8b6; }
+    body.bg-active .bg-status-badge { background: #e8f8f5; border-color: #93dfd1; color: #136c5b; }
+    body.bg-active .bg-status-badge i { background: #17b897; box-shadow: 0 0 0 3px rgba(23, 184, 151, 0.22); }
+    .demo-pill, .live-dot, .status-chip, .tag { font-size: 10px; letter-spacing: .6px; font-weight: 800; border-radius: 30px; padding: 7px 11px; background: #fff2e8; color: #d96517; white-space: nowrap; }
+    .live-dot { background: #eaf8f0; color: #26824e; }
+    .menu { display: none; }
+    .page { display: none; animation: arogyaPageIn .35s ease both; }
+    .page.active-page { display: block; }
+    @keyframes arogyaPageIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+
+    /* Cards, Buttons, Grids */
+    .welcome { background: linear-gradient(115deg, #ed6d19, #ff9b45); border-radius: 18px; padding: 28px 34px; color: #fff; display: flex; justify-content: space-between; align-items: center; min-height: 185px; cursor: pointer; }
+    .eyebrow.light { color: #ffe0c8; }
+    .welcome h2 { font: 800 28px/1.2 Manrope, sans-serif; margin: 10px 0 8px; }
+    .welcome p { color: #fff0e6; max-width: 560px; margin: 0; line-height: 1.5; }
+    .welcome-icon { font-size: 86px; opacity: .2; margin-right: 28px; }
+
+    .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 15px; margin: 20px 0; }
+    .stat-card, .panel {
+      background: rgba(255, 255, 255, 0.92);
+      border: 1px solid rgba(237, 240, 243, 0.95);
+      border-radius: 14px;
+      padding: 20px;
+      box-shadow: 0 12px 34px rgba(25, 75, 112, .07);
+      backdrop-filter: blur(10px);
+    }
+    .stat-card { display: grid; grid-template-columns: 40px 1fr; column-gap: 12px; align-items: center; cursor: pointer; }
+    .stat-icon { grid-row: span 3; width: 40px; height: 40px; border-radius: 11px; display: grid; place-items: center; font-size: 19px; }
+    .orange { background: #fff0e5; color: #ed7626; }
+    .purple { background: #f1edff; color: #8167dc; }
+    .green { background: #e9f8ef; color: #36a568; }
+    .blue { background: #eaf3ff; color: #548bd1; }
+    .stat-label { font-size: 11px; color: var(--muted); }
+    .stat-card strong { font: 800 21px Manrope, sans-serif; margin: 2px 0; }
+    .stat-card small { font-size: 10px; color: #9ba2ad; }
+    .status-text { font-size: 15px !important; color: #29945b; }
+
+    .content-grid { display: grid; grid-template-columns: 1.35fr 1fr; gap: 17px; margin-top: 17px; }
+    .panel-head, .section-intro { display: flex; justify-content: space-between; align-items: center; gap: 14px; }
+    .panel h3, .panel-head h3 { font: 700 16px Manrope, sans-serif; margin: 4px 0 0; }
+    .section-intro { margin: 8px 0 16px; }
+    .section-intro h2 { font: 800 24px Manrope, sans-serif; margin: 6px 0; }
+    .section-intro p { color: var(--muted); margin: 0; }
+    .text-btn { border: 0; background: none; color: var(--orange); font-weight: 700; cursor: pointer; }
+    .record-list { margin-top: 14px; }
+    .record-item { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 12px 0; border-top: 1px solid var(--line); }
+    .record-item b { font-size: 13px; }
+    .record-item small { display: block; color: var(--muted); margin-top: 3px; }
+
+    .primary { background: var(--orange); color: #fff; border: 0; border-radius: 9px; padding: 11px 16px; font: 700 12px 'DM Sans', sans-serif; cursor: pointer; transition: background .15s; }
+    .primary:hover { background: var(--orange-dark); }
+    .secondary { background: #eef1f5; color: #354052; border: 0; border-radius: 9px; padding: 11px 16px; font: 700 12px 'DM Sans', sans-serif; cursor: pointer; }
+    .secondary:hover { background: #e2e8f0; }
+    .primary:disabled, .secondary:disabled { opacity: 0.55; cursor: not-allowed; }
+    .full { width: 100%; margin-top: 14px; }
+    .muted { color: var(--muted); line-height: 1.5; }
+    .doctor-note { display: block; color: var(--muted); font-size: 11px; margin-top: 10px; }
+
+    .nearby-care-card, .doctor-search-card { margin-top: 16px; }
+    .nearby-actions, .map-category-row, .top-rated-row { display: flex; gap: 9px; flex-wrap: wrap; margin-top: 12px; }
+    .map-category { border: 1px solid #dbe5ee; background: #fff; color: #334155; border-radius: 999px; padding: 9px 14px; font: 700 12px 'DM Sans', sans-serif; cursor: pointer; transition: .15s; }
+    .map-category:hover, .map-category.active { background: #fff2e9; border-color: var(--orange); color: var(--orange); }
+    .map-search-row { display: flex; gap: 9px; flex-wrap: wrap; margin-top: 8px; align-items: center; }
+    .map-search-row input { flex: 1 1 220px; border: 1px solid #d7dfe8; border-radius: 9px; padding: 10px 12px; font: 13px 'DM Sans', sans-serif; background: #fff; }
+    .medicine-search-label { display: block; font-size: 12px; font-weight: 700; margin-top: 14px; color: #334155; }
+    .medicine-search-hint { font-size: 11px; color: var(--muted); }
+    .map-status { margin: 12px 0; padding: 10px 13px; border-radius: 10px; background: #f1f5f9; color: #334155; font-size: 12px; font-weight: 600; }
+    .google-map-frame, .rx-map-embed { width: 100%; height: 340px; border-radius: 12px; overflow: hidden; border: 1px solid #dbe5ee; background: #eef3f8; margin-top: 10px; }
+    .google-map-frame iframe, .rx-map-embed iframe { width: 100%; height: 100%; border: 0; }
+    .map-open-link { margin: 10px 0 0; font-size: 12px; font-weight: 700; }
+    .map-open-link a { color: #168ba8; text-decoration: none; }
+    .directory-guidance { margin-top: 16px; }
+    .directory-guidance ul { padding-left: 18px; color: #5b6677; line-height: 1.75; }
+
+    /* Device / Machine */
+    .device-graphic { margin: 18px auto 8px; width: 74px; height: 74px; border-radius: 22px; background: #fff0e5; color: var(--orange); display: grid; place-items: center; font-size: 36px; }
+    .device-graphic.large { width: 96px; height: 96px; font-size: 46px; }
+    .machine-panel { text-align: center; }
+    .machine-panel .panel-head { text-align: left; }
+    .device-row { display: flex; justify-content: space-between; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--line); font-size: 12px; }
+    .device-row span { color: var(--muted); }
+    .machine-layout { display: grid; grid-template-columns: 1fr 1fr; gap: 17px; }
+    .device-large { text-align: center; padding: 28px; }
+    .status-chip { display: inline-block; background: #f1f2f4; color: #747d89; }
+
+    /* Table */
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; text-align: left; min-width: 500px; }
+    th { font-size: 10px; color: #939ba6; letter-spacing: 1px; text-transform: uppercase; padding: 12px; border-bottom: 1px solid var(--line); }
+    td { padding: 14px 12px; border-bottom: 1px solid var(--line); font-size: 12px; }
+    td:first-child { font-weight: 700; }
+
+    /* Prescription Scanner */
+    .rx-layout { display: grid; grid-template-columns: 1.05fr 1fr; gap: 18px; align-items: start; }
+    .rx-camera-box { position: relative; width: 100%; min-height: 250px; max-height: 340px; border-radius: 14px; overflow: hidden; background: #0f1e2e; border: 1px solid #cbd5e1; display: grid; place-items: center; margin: 12px 0; }
+    .rx-camera-box video, .rx-camera-box img { width: 100%; height: 100%; max-height: 340px; object-fit: cover; display: block; }
+    .rx-camera-placeholder { text-align: center; color: #cbd5e1; padding: 26px 18px; }
+    .rx-camera-placeholder span { font-size: 38px; display: block; margin-bottom: 8px; }
+    .rx-scan-frame { position: absolute; inset: 16px; border: 2px dashed rgba(133, 230, 236, 0.7); border-radius: 12px; pointer-events: none; }
+    .rx-actions { display: flex; gap: 9px; flex-wrap: wrap; margin: 12px 0; }
+    .rx-upload-label { display: inline-flex; align-items: center; gap: 6px; background: #eef1f5; color: #354052; border-radius: 9px; padding: 11px 15px; font: 700 12px 'DM Sans', sans-serif; cursor: pointer; }
+    .rx-safety-banner { background: #fff8eb; border: 1px solid #fde68a; border-left: 4px solid #f59e0b; color: #78350f; border-radius: 10px; padding: 12px 14px; font-size: 12px; line-height: 1.5; margin-bottom: 14px; }
+    .rx-item-list { display: flex; flex-direction: column; gap: 8px; margin: 12px 0; }
+    .rx-item-chip { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 9px 12px; border-radius: 10px; background: #f4fbf9; border: 1px solid #cdece4; font-size: 13px; }
+    .rx-item-chip button { border: 0; background: #fee2e2; color: #b91c1c; border-radius: 6px; padding: 4px 8px; font-weight: 700; cursor: pointer; font-size: 11px; }
+
+    /* AI Assistant */
+    .assistant-hero {
+      position: relative;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 20px;
+      padding: 28px 32px;
+      border-radius: 20px;
+      color: #fff;
+      background: linear-gradient(125deg, #1b2845 0%, #274060 52%, #168ba8 100%);
+      overflow: hidden;
+      margin-bottom: 18px;
+    }
+    .assistant-hero h2 { font: 800 28px/1.2 Manrope, sans-serif; margin: 8px 0; }
+    .assistant-hero h2 span { color: #8be6ed; }
+    .assistant-hero p { color: #dbeafe; margin: 0; max-width: 520px; }
+    .assistant-hero-pills { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 14px; }
+    .assistant-hero-pills span { background: rgba(255,255,255,0.14); border: 1px solid rgba(255,255,255,0.22); padding: 6px 11px; border-radius: 999px; font-size: 11px; font-weight: 700; }
+    .assistant-orbit { position: relative; width: 130px; height: 130px; flex: 0 0 130px; display: grid; place-items: center; }
+    .orbit-ring { position: absolute; border-radius: 50%; border: 1px solid rgba(139, 230, 237, 0.45); animation: orbitSpin 12s linear infinite; }
+    .ring-one { inset: 10px; }
+    .ring-two { inset: -4px; border-style: dashed; animation-duration: 18s; animation-direction: reverse; }
+    .orbit-core { width: 54px; height: 54px; border-radius: 50%; background: rgba(139, 230, 237, 0.22); display: grid; place-items: center; font-size: 26px; animation: corePulse 2.4s ease-in-out infinite; }
+    @keyframes orbitSpin { to { transform: rotate(360deg); } }
+    @keyframes corePulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.08); } }
+
+    .assistant-layout { display: grid; grid-template-columns: 280px 1fr; gap: 18px; align-items: start; }
+    .assistant-side-panel { display: flex; flex-direction: column; gap: 10px; }
+    .assistant-side-heading { display: flex; align-items: center; gap: 10px; padding: 12px 14px; background: rgba(255,255,255,0.92); border-radius: 14px; border: 1px solid var(--line); }
+    .sparkle-icon { width: 32px; height: 32px; border-radius: 10px; background: #fff0e5; color: var(--orange); display: grid; place-items: center; font-weight: 800; }
+    .assistant-side-heading small { display: block; color: var(--muted); font-size: 11px; }
+    .assistant-shortcut { display: flex; align-items: center; gap: 11px; width: 100%; border: 1px solid var(--line); background: rgba(255,255,255,0.92); border-radius: 13px; padding: 12px; text-align: left; cursor: pointer; transition: .15s; }
+    .assistant-shortcut:hover { border-color: var(--orange); transform: translateY(-1px); }
+    .shortcut-icon { width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center; font-weight: 800; flex-shrink: 0; }
+    .shortcut-icon.violet { background: #f1edff; color: #6d28d9; }
+    .shortcut-icon.blue { background: #e0f2fe; color: #0284c7; }
+    .shortcut-icon.green { background: #dcfce7; color: #15803d; }
+    .shortcut-icon.orange { background: #ffedd5; color: #c2410c; }
+    .assistant-shortcut span b { display: block; font-size: 12px; color: var(--ink); }
+    .assistant-shortcut span small { display: block; font-size: 11px; color: var(--muted); }
+    .shortcut-arrow { margin-left: auto; color: #94a3b8; }
+    .assistant-side-note { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 13px; padding: 13px; font-size: 11px; color: #475569; line-height: 1.5; }
+    .assistant-side-note p { margin: 5px 0 0; }
+
+    .chat-panel { display: flex; flex-direction: column; padding: 0; overflow: hidden; }
+    .chat-header { display: flex; align-items: center; gap: 12px; padding: 16px 20px; border-bottom: 1px solid var(--line); }
+    .bot-avatar { width: 38px; height: 38px; border-radius: 12px; background: linear-gradient(135deg, #168ba8, #6d5dfc); color: #fff; display: grid; place-items: center; font-size: 19px; }
+    .ai-status { margin-left: auto; font-size: 11px; font-weight: 700; color: #475569; background: #f1f5f9; padding: 6px 11px; border-radius: 999px; display: inline-flex; align-items: center; gap: 6px; }
+    .ai-status i { width: 7px; height: 7px; border-radius: 50%; background: #10b981; }
+    .assistant-controls { display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-end; padding: 12px 20px; background: #fafbfe; border-bottom: 1px solid var(--line); }
+    .assistant-controls label { display: flex; flex-direction: column; gap: 4px; font-size: 11px; font-weight: 700; color: #475569; }
+    .assistant-controls select { border: 1px solid #d7dfe8; border-radius: 8px; padding: 7px 10px; font: 600 12px 'DM Sans', sans-serif; background: #fff; color: #1e293b; }
+    .chat-tools { margin-left: auto; display: flex; gap: 6px; }
+    .icon-tool { border: 1px solid #d7dfe8; background: #fff; width: 34px; height: 34px; border-radius: 8px; cursor: pointer; font-weight: 700; }
+    .assistant-topics { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; padding: 10px 20px; border-bottom: 1px solid var(--line); }
+    .assistant-topics span { font-size: 11px; font-weight: 700; color: var(--muted); }
+    .assistant-topics button { border: 1px solid #dbe5ee; background: #fff; color: #334155; border-radius: 999px; padding: 5px 11px; font-size: 11px; font-weight: 600; cursor: pointer; }
+    .assistant-topics button:hover { border-color: #168ba8; color: #168ba8; }
+    .chat-messages { min-height: 290px; max-height: 410px; overflow-y: auto; padding: 18px 20px; display: flex; flex-direction: column; gap: 12px; background: #fcfdff; }
+    .welcome-message { text-align: center; padding: 26px 14px; color: #475569; }
+    .welcome-sparkle { font-size: 28px; display: inline-block; margin-bottom: 6px; }
+    .welcome-examples { display: flex; justify-content: center; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
+    .welcome-examples button { border: 1px solid #dbe5ee; background: #fff; padding: 7px 12px; border-radius: 999px; font-size: 12px; cursor: pointer; font-weight: 600; }
+    .bubble { max-width: 82%; padding: 12px 15px; border-radius: 15px; font-size: 13px; line-height: 1.55; }
+    .bubble.user { align-self: flex-end; background: var(--orange); color: #fff; border-bottom-right-radius: 4px; }
+    .bubble.bot { align-self: flex-start; background: #eef3f8; color: #1e293b; border-bottom-left-radius: 4px; }
+    .typing-indicator { align-self: flex-start; display: inline-flex; gap: 5px; padding: 12px 16px; background: #eef3f8; border-radius: 15px; }
+    .typing-indicator i { width: 7px; height: 7px; border-radius: 50%; background: #64748b; animation: typingBounce 1s infinite; }
+    .typing-indicator i:nth-child(2) { animation-delay: .15s; }
+    .typing-indicator i:nth-child(3) { animation-delay: .3s; }
+    @keyframes typingBounce { 0%, 60%, 100% { transform: translateY(0); opacity: .55; } 30% { transform: translateY(-4px); opacity: 1; } }
+    .chat-form { display: flex; gap: 8px; padding: 12px 16px; border-top: 1px solid var(--line); background: #fff; align-items: center; }
+    .chat-form input { flex: 1; border: 1px solid #d7dfe8; border-radius: 10px; padding: 11px 13px; font: 13px 'DM Sans', sans-serif; }
+    .assistant-mic-btn { border: 1px solid #d7dfe8; background: #f8fafc; width: 42px; height: 42px; border-radius: 10px; cursor: pointer; font-size: 17px; }
+    .assistant-live-btn { border: 1px solid #d7dfe8; background: #f8fafc; color: #334155; padding: 10px 12px; border-radius: 10px; font: 700 11px 'DM Sans', sans-serif; cursor: pointer; white-space: nowrap; }
+    .assistant-live-btn.is-live { background: #ecfdf5; border-color: #34d399; color: #065f46; }
+    .send-ai-btn { display: inline-flex; align-items: center; gap: 6px; padding: 11px 16px; }
+    .assistant-footer-note { display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; padding: 8px 20px; background: #f8fafc; font-size: 11px; color: #64748b; border-top: 1px solid var(--line); }
+    .assistant-privacy { padding: 10px 20px; font-size: 11px; color: #475569; background: #fffbeb; border-top: 1px solid #fde68a; }
+
+    /* Unified Medicine Dispenser + Talk & Dispense + QR Order Modal */
+    .talk-dispense-box {
+      margin-top: 14px;
+      padding: 16px;
+      border-radius: 14px;
+      background: linear-gradient(125deg, #f0f9ff, #ecfdf5);
+      border: 1.5px solid #99f6e4;
+    }
+    .talk-dispense-row { display: flex; gap: 9px; flex-wrap: wrap; align-items: center; margin-top: 10px; }
+    .talk-dispense-row input { flex: 1 1 220px; border: 1px solid #cbd5e1; border-radius: 9px; padding: 10px 12px; font: 13px 'DM Sans', sans-serif; background: #fff; }
+    .talk-status-line { margin-top: 8px; font-size: 12px; font-weight: 600; color: #0f766e; }
+
+    .user-med-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; margin-top: 14px; }
+    .user-med-card {
+      border: 1.5px solid #dbe5ee;
+      border-radius: 15px;
+      padding: 18px;
+      background: #fff;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 12px;
+      box-shadow: 0 8px 22px rgba(25, 75, 112, .05);
+    }
+    .user-med-card.voice-selected { border-color: #f59e0b; background: #fffbeb; box-shadow: 0 0 0 4px rgba(245, 158, 11, 0.2); }
+    .user-med-card .med-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
+    .user-med-card .med-emoji { font-size: 32px; line-height: 1; }
+    .user-med-card h4 { margin: 8px 0 4px; font: 800 16px Manrope, sans-serif; }
+    .user-med-card p { margin: 0; font-size: 12px; color: var(--muted); line-height: 1.45; }
+    .med-price { font: 800 18px Manrope, sans-serif; color: #0f766e; }
+
+    .qr-modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 2600;
+      background: rgba(15, 23, 42, 0.65);
+      backdrop-filter: blur(5px);
+      display: grid;
+      place-items: center;
+      padding: 16px;
+      overflow-y: auto;
+    }
+    .qr-modal-backdrop[hidden] { display: none !important; }
+    .qr-modal {
+      width: min(100%, 440px);
+      background: #fff;
+      border-radius: 20px;
+      padding: 24px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.3);
+      text-align: center;
+    }
+    .qr-modal h3 { margin: 6px 0 6px; font: 800 19px Manrope, sans-serif; }
+    .qr-order-summary {
+      margin: 8px auto 4px;
+      padding: 10px 14px;
+      border-radius: 12px;
+      background: #f0fdfa;
+      border: 1px solid #99f6e4;
+      color: #134e4a;
+      font-size: 12px;
+      text-align: left;
+      line-height: 1.55;
+    }
+    .qr-frame-box {
+      margin: 14px auto;
+      padding: 10px;
+      border-radius: 16px;
+      background: #000;
+      border: 1.5px solid #0f172a;
+      display: inline-block;
+    }
+    .qr-frame-box img {
+      display: block;
+      width: 224px;
+      height: 224px;
+      object-fit: contain;
+      border-radius: 8px;
+      background: #000;
+    }
+
+    /* Animated Dispenser Running Status Card */
+    .dispense-runner-card {
+      margin-top: 16px;
+      padding: 18px 20px;
+      border-radius: 16px;
+      background: linear-gradient(135deg, #f0fdfa, #eff6ff);
+      border: 1.5px solid #5eead4;
+      box-shadow: 0 12px 28px rgba(15, 118, 110, 0.1);
+    }
+    .dispense-runner-card[hidden] { display: none !important; }
+    .dispense-progress-track {
+      width: 100%;
+      height: 12px;
+      border-radius: 999px;
+      background: #e2e8f0;
+      overflow: hidden;
+      margin: 12px 0 8px;
+    }
+    .dispense-progress-fill {
+      height: 100%;
+      width: 0%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #0f766e, #0284c7);
+      transition: width 0.55s ease;
+    }
+    .dispense-runner-card.is-complete {
+      background: linear-gradient(135deg, #ecfdf5, #f0fdf4);
+      border-color: #34d399;
+    }
+    .dispense-runner-card.is-complete .dispense-progress-fill {
+      background: linear-gradient(90deg, #10b981, #059669);
+    }
+
+    /* Admin Inventory & Dispenser */
+    .admin-inventory-form { display: flex; gap: 9px; flex-wrap: wrap; margin-top: 12px; }
+    .admin-inventory-form input { flex: 1 1 200px; border: 1px solid #d7dfe8; border-radius: 9px; padding: 10px 12px; font: 13px 'DM Sans', sans-serif; }
+    .admin-action-mini { border: 0; background: #fee2e2; color: #b91c1c; border-radius: 7px; padding: 6px 10px; font-size: 11px; font-weight: 700; cursor: pointer; }
+    .servo-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-top: 12px; }
+    .servo-test-btn {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 5px;
+      padding: 18px 12px;
+      border-radius: 14px;
+      border: 1.5px solid #dbe5ee;
+      background: #fff;
+      cursor: pointer;
+      transition: .18s;
+    }
+    .servo-test-btn:hover { border-color: #0284c7; background: #f0f9ff; transform: translateY(-2px); }
+    .servo-test-btn.voice-matched { border-color: #f59e0b; background: #fffbeb; box-shadow: 0 0 0 4px rgba(245, 158, 11, 0.22); }
+    .servo-test-btn .servo-emoji { font-size: 36px; line-height: 1.1; }
+    .servo-test-btn strong { font: 800 14px Manrope, sans-serif; color: var(--ink); }
+    .servo-test-btn small { font-size: 11px; color: #64748b; }
+
+    /* Voice Recognition Panel */
+    .voice-control-panel { margin: 18px 0; padding: 22px; border: 1px solid rgba(115, 95, 220, .25); border-radius: 20px; background: linear-gradient(125deg, #f4f0ff, #eaf8ff 55%, #eafff8); }
+    .voice-panel-top { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+    .voice-orb { width: 56px; height: 56px; flex: 0 0 56px; border-radius: 50%; display: grid; place-items: center; color: white; font-size: 23px; background: linear-gradient(135deg, #6d5dfc, #0ea5e9); }
+    .voice-orb.is-active { background: linear-gradient(135deg, #ef4444, #f97316); box-shadow: 0 0 0 10px rgba(239, 68, 68, .15); }
+    .voice-controls { display: flex; align-items: flex-end; gap: 10px; flex-wrap: wrap; margin: 14px 0; }
+    .voice-controls label { display: grid; gap: 5px; font-weight: 700; min-width: 210px; font-size: 12px; }
+    .voice-controls select { min-height: 42px; border: 1px solid #cbd5e1; border-radius: 10px; padding: 8px 11px; background: white; font: 600 12px 'DM Sans', sans-serif; }
+    .voice-live { min-height: 54px; display: flex; flex-direction: column; justify-content: center; gap: 3px; font-size: 13px; padding: 13px 16px; border-radius: 14px; background: #fff; border: 1px solid #dbeafe; color: #334155; font-weight: 600; }
+    .voice-live.listening { background: #ecfdf5; border-color: #34d399; color: #065f46; }
+    .voice-interim { font-size: 12px; font-style: italic; color: #0284c7; }
+    .voice-review-banner { margin-top: 14px; padding: 15px 17px; border-radius: 14px; background: linear-gradient(135deg, #fffbeb, #fef3c7); border: 1.5px solid #f59e0b; color: #78350f; }
+    .voice-review-banner[hidden] { display: none !important; }
+    .voice-review-badge { background: #f59e0b; color: #fff; font-size: 10px; font-weight: 800; letter-spacing: .8px; padding: 4px 9px; border-radius: 20px; }
+    .voice-review-actions { display: flex; gap: 9px; flex-wrap: wrap; margin-top: 10px; }
+    .voice-sim-bar { margin-top: 14px; padding: 13px 15px; border-radius: 13px; background: rgba(255,255,255,0.88); border: 1px dashed #94a3b8; }
+    .voice-sim-row { display: flex; gap: 9px; flex-wrap: wrap; align-items: center; margin-top: 8px; }
+    .voice-sim-row select { flex: 1 1 240px; min-height: 40px; border: 1px solid #cbd5e1; border-radius: 9px; padding: 8px 11px; background: #fff; font: 600 12px 'DM Sans', sans-serif; }
+    .voice-examples { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 8px; }
+    .voice-examples button { padding: 6px 11px; border-radius: 999px; background: #fff; border: 1px solid #cbd5e1; font-size: 11px; color: #334155; cursor: pointer; font-weight: 600; }
+    .voice-safety-note { font-size: 12px; color: #475569; margin: 12px 0 0; }
+
+    /* Custom Modal */
+    .custom-modal-backdrop { position: fixed; inset: 0; z-index: 2500; background: rgba(15, 23, 42, 0.55); backdrop-filter: blur(4px); display: grid; place-items: center; padding: 16px; }
+    .custom-modal-backdrop[hidden] { display: none !important; }
+    .custom-modal { width: min(100%, 420px); background: #fff; border-radius: 16px; padding: 24px; box-shadow: 0 20px 50px rgba(0,0,0,0.25); }
+    .custom-modal h3 { margin: 0 0 8px; font: 800 18px Manrope, sans-serif; }
+    .custom-modal input { width: 100%; border: 1px solid #dfe4ea; border-radius: 9px; padding: 12px; font: 13px 'DM Sans', sans-serif; margin: 12px 0 16px; }
+    .custom-modal-actions { display: flex; gap: 10px; justify-content: flex-end; }
+
+    /* Toast */
+    #toast {
+      position: fixed;
+      left: 50%;
+      bottom: 24px;
+      transform: translate(-50%, 16px);
+      background: #1e293b;
+      color: #fff;
+      padding: 10px 18px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity .22s ease, transform .22s ease;
+      z-index: 12000;
+    }
+    #toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+    /* Medical Startup Splash */
+    .medical-startup { position: fixed; inset: 0; z-index: 2000; display: flex; flex-direction: column; align-items: center; justify-content: center; background: radial-gradient(circle at 50% 43%, #1e5771 0%, #142f49 42%, #0b1728 100%); color: #fff; transition: opacity .45s ease, visibility .45s ease; }
+    .medical-startup.startup-hide { opacity: 0; visibility: hidden; pointer-events: none; }
+    .startup-emblem { position: relative; width: 108px; height: 108px; border-radius: 32px; display: grid; place-items: center; background: linear-gradient(145deg, #e8ffff, #9ce9ef); color: #14627a; box-shadow: 0 0 38px #65e2e777; }
+    .startup-cross { font-size: 54px; line-height: 1; }
+    .startup-orbit { position: absolute; inset: -18px; border: 2px solid transparent; border-top-color: #91edf0; border-right-color: #91edf077; border-radius: 50%; animation: startupOrbit 1.5s linear infinite; }
+    .startup-orbit.orbit-two { inset: -30px; border-top-color: #ffbd83; border-right-color: #ffbd8344; animation-duration: 2.2s; animation-direction: reverse; }
+    @keyframes startupOrbit { to { transform: rotate(360deg); } }
+    .startup-brand { margin-top: 28px; font: 800 24px Manrope, sans-serif; text-align: center; }
+    .startup-subtitle { margin-top: 6px; color: #9edee5; font-size: 10px; letter-spacing: 3px; font-weight: 700; }
+    .startup-greeting { margin-top: 18px; font: 600 14px 'DM Sans', sans-serif; }
+
+    /* Audio Dock */
+    .arogya-audio-dock { position: fixed; right: 18px; bottom: 16px; z-index: 10000; display: flex; align-items: center; gap: 8px; padding: 8px 12px; border: 1px solid #b9dce8; border-radius: 30px; background: rgba(255, 255, 255, .94); box-shadow: 0 8px 28px #174b6822; backdrop-filter: blur(14px); font-size: 11px; }
+    .arogya-audio-dock button { border: 0; background: #e8f6fa; color: #15516b; border-radius: 20px; padding: 7px 10px; font-weight: 700; cursor: pointer; font-size: 11px; }
+    .arogya-audio-dock input { width: 68px; accent-color: #168ba8; }
+
+    footer { text-align: center; color: #8c96a5; font-size: 11px; margin-top: 32px; padding-top: 16px; border-top: 1px solid rgba(226, 232, 240, 0.7); }
+
+    @media (max-width: 1050px) {
+      .stats { grid-template-columns: repeat(2, 1fr); }
+      .content-grid, .rx-layout, .assistant-layout { grid-template-columns: 1fr; }
+      .main { padding: 0 22px 90px; }
+    }
+    @media (max-width: 820px) {
+      .servo-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    @media (max-width: 720px) {
+      .sidebar { transform: translateX(-100%); transition: .2s; }
+      .sidebar.open { transform: translateX(0); box-shadow: 0 0 0 100vmax rgba(16, 24, 40, 0.35); }
+      .main { margin-left: 0; padding: 0 16px 90px; }
+      .menu { display: block; border: 0; background: #fff0e5; color: var(--orange); padding: 9px 11px; border-radius: 8px; cursor: pointer; }
+      .topbar .demo-pill, .topbar .signed-email-chip { display: none; }
+      .welcome { padding: 22px; }
+      .welcome h2 { font-size: 22px; }
+      .welcome-icon { display: none; }
+      .machine-layout { grid-template-columns: 1fr; }
+      .assistant-orbit { display: none; }
+      .arogya-audio-dock { right: 8px; bottom: 8px; padding: 6px 8px; }
+    }
+  </style>
+</head>
+<body data-active-section="overview">
+
+  <!-- Interactive Section-Triggered Background Canvas & Ambient Glow -->
+  <canvas id="arogyaBgCanvas" aria-hidden="true"></canvas>
+  <div class="bg-ambient-glow" aria-hidden="true"></div>
+
+  <!-- Login / Create Account / Location Setup Overlay -->
+  <section class="login-screen" id="loginScreen" aria-label="आरोग्यमेधा AI (ArogyaMedha AI) account access">
+    <div class="login-card">
+      <div class="login-brand">
+        <div class="brand-logo-wrap" aria-hidden="true">
+          <svg viewBox="0 0 64 64" fill="none">
+            <path d="M32 7V48" stroke="#9FF3F5" stroke-width="3" stroke-linecap="round"/>
+            <circle cx="32" cy="8" r="3.8" stroke="#9FF3F5" stroke-width="2.4"/>
+            <path d="M24 18C24 14 39 14 39 21C39 28 25 28 25 35C25 41 38 41 38 46" stroke="#FFFFFF" stroke-width="2.6" stroke-linecap="round"/>
+            <path d="M32 48C20 44 12 36 12 25C21 25 28 33 32 48Z" stroke="#85E6EC" stroke-width="2.2" fill="rgba(133,230,236,0.18)"/>
+            <path d="M32 48C44 44 52 36 52 25C43 25 36 33 32 48Z" stroke="#85E6EC" stroke-width="2.2" fill="rgba(133,230,236,0.18)"/>
+            <circle cx="16" cy="20" r="1.8" fill="#FFFFFF"/>
+            <circle cx="48" cy="20" r="1.8" fill="#FFFFFF"/>
+            <circle cx="32" cy="55" r="2" fill="#9FF3F5"/>
+          </svg>
+        </div>
+        <div>
+          <b>आरोग्यमेधा AI (ArogyaMedha AI)</b>
+          <small>HEALTHCARE DASHBOARD</small>
+        </div>
+      </div>
+
+      <div id="loginView">
+        <span class="eyebrow">WELCOME BACK</span>
+        <h1>Sign in to continue</h1>
+        <p class="login-subtitle">Sign in with your Gmail or email address. Admin credentials open the Admin Dashboard; normal users can talk or select medicine orders and pay via QR code to dispense.</p>
+        <form id="loginForm" novalidate>
+          <label for="loginEmail">Gmail or email address</label>
+          <input id="loginEmail" type="email" placeholder="you@gmail.com" autocomplete="email" required>
+          <small class="field-error" id="loginEmailError" aria-live="polite"></small>
+
+          <label for="loginPassword">Password (6+ characters)</label>
+          <input id="loginPassword" type="password" placeholder="Enter your password" autocomplete="current-password" required>
+          <small class="field-error" id="loginPasswordError" aria-live="polite"></small>
+
+          <button class="primary login-submit" type="submit">Sign in <span>→</span></button>
+        </form>
+        <p class="account-switch">Don't have an account? <button type="button" class="link-btn" id="showCreateBtn">Create account</button></p>
+      </div>
+
+      <div id="createView" hidden>
+        <span class="eyebrow">GET STARTED</span>
+        <h1>Create your account</h1>
+        <p class="login-subtitle">Register to use the आरोग्यमेधा AI (ArogyaMedha AI) healthcare dashboard.</p>
+        <form id="createForm" novalidate>
+          <label for="createName">Full name</label>
+          <input id="createName" type="text" placeholder="Enter your name" autocomplete="name" maxlength="60" required>
+          <small class="field-error" id="createNameError" aria-live="polite"></small>
+
+          <label for="createEmail">Gmail or email address</label>
+          <input id="createEmail" type="email" placeholder="you@gmail.com" autocomplete="email" required>
+          <small class="field-error" id="createEmailError" aria-live="polite"></small>
+
+          <label for="createPassword">Create password</label>
+          <input id="createPassword" type="password" placeholder="At least 6 characters" autocomplete="new-password" required>
+          <small class="field-error" id="createPasswordError" aria-live="polite"></small>
+
+          <label for="confirmPassword">Confirm password</label>
+          <input id="confirmPassword" type="password" placeholder="Enter password again" autocomplete="new-password" required>
+          <small class="field-error" id="confirmPasswordError" aria-live="polite"></small>
+
+          <button class="primary login-submit" type="submit">Create account <span>→</span></button>
+        </form>
+        <p class="account-switch">Already have an account? <button type="button" class="link-btn" id="showLoginBtn">Sign in</button></p>
+      </div>
+
+      <div id="locationView" hidden>
+        <span class="eyebrow">LOCATION SETUP</span>
+        <h1>Share your location</h1>
+        <p class="login-subtitle">आरोग्यमेधा AI (ArogyaMedha AI) uses your location to help find nearby hospitals, clinics and pharmacies.</p>
+        <button class="primary login-submit" id="useLoginLocationBtn" type="button">Use my current location <span>→</span></button>
+        <small class="field-error" id="locationError" aria-live="polite"></small>
+        <div class="location-manual">
+          <label for="loginManualLocation">Or enter your city, area or PIN code</label>
+          <input id="loginManualLocation" type="text" placeholder="e.g. Kolkata, West Bengal or 700001" autocomplete="postal-code">
+          <button class="secondary login-submit" id="saveManualLocationBtn" type="button">Continue with this location</button>
+          <button type="button" class="link-btn" id="skipLocationBtn" style="width:100%;margin-top:10px;text-align:center">Skip for now and open dashboard →</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Left Navigation Sidebar -->
+  <aside class="sidebar" id="sidebar">
+    <div class="brand">
+      <div class="brand-logo-wrap" aria-hidden="true">
+        <svg viewBox="0 0 64 64" fill="none">
+          <path d="M32 7V48" stroke="#9FF3F5" stroke-width="3" stroke-linecap="round"/>
+          <circle cx="32" cy="8" r="3.8" stroke="#9FF3F5" stroke-width="2.4"/>
+          <path d="M24 18C24 14 39 14 39 21C39 28 25 28 25 35C25 41 38 41 38 46" stroke="#FFFFFF" stroke-width="2.6" stroke-linecap="round"/>
+          <path d="M32 48C20 44 12 36 12 25C21 25 28 33 32 48Z" stroke="#85E6EC" stroke-width="2.2" fill="rgba(133,230,236,0.18)"/>
+          <path d="M32 48C44 44 52 36 52 25C43 25 36 33 32 48Z" stroke="#85E6EC" stroke-width="2.2" fill="rgba(133,230,236,0.18)"/>
+          <circle cx="16" cy="20" r="1.8" fill="#FFFFFF"/>
+          <circle cx="48" cy="20" r="1.8" fill="#FFFFFF"/>
+          <circle cx="32" cy="55" r="2" fill="#9FF3F5"/>
+        </svg>
+      </div>
+      <span>आरोग्यमेधा AI<br><small>AROGYAMEDHA AI</small></span>
+    </div>
+
+    <div class="nav-label">WORKSPACE</div>
+    <button class="nav active" data-page="overview">▦ <span>Overview</span></button>
+    <button class="nav user-only" data-page="userDispenser">💊 <span>Medicine Dispenser</span></button>
+    <button class="nav" data-page="prescription">📷 <span>Prescription scanner</span></button>
+    <button class="nav" data-page="history">▤ <span>Medicine history</span></button>
+    <button class="nav" data-page="hospitals">＋ <span>Hospital finder</span></button>
+    <button class="nav" data-page="assistant">✧ <span>AI health assistant</span></button>
+
+    <div class="nav-label admin-label admin-only" hidden>MANAGEMENT</div>
+    <button class="nav admin-only" data-page="admin" hidden>⚙ <span>Admin dashboard</span></button>
+    <button class="nav admin-only" data-page="dispenser" hidden>⌁ <span>Medical Dispenser</span></button>
+    <button class="nav admin-only" data-page="machine" hidden>▣ <span>Machine connectivity</span></button>
+
+    <div class="sidebar-bottom">
+      <span class="avatar" id="userAvatar">G</span>
+      <div class="profile-copy">
+        <b id="profileName">Guest</b>
+        <small id="profileEmail">Not signed in</small>
+        <small class="role-label" id="profileRole">USER</small>
+      </div>
+      <button class="logout-btn" id="logoutBtn" type="button" title="Sign out" aria-label="Sign out">↪</button>
+    </div>
+  </aside>
+
+  <!-- Main Workspace -->
+  <main class="main">
+    <header class="topbar">
+      <button class="menu" id="menuBtn" aria-label="Toggle menu">☰</button>
+      <div>
+        <span class="eyebrow">आरोग्यमेधा AI (AROGYAMEDHA AI) · HEALTHCARE MANAGEMENT</span>
+        <h1 id="pageTitle">Overview</h1>
+      </div>
+      <div class="top-actions">
+        <span class="signed-email-chip" id="headerGmailBadge" title="Signed-in Gmail / Email">Not signed in</span>
+        <button class="bg-status-badge" id="bgStatusBadge" type="button" title="Click to toggle dynamic background">
+          <i></i> <span id="bgStatusText">Background: Standby</span>
+        </button>
+        <span class="demo-pill">● DEMO MODE</span>
+        <span class="avatar" id="topAvatar">G</span>
+      </div>
+    </header>
+
+    <!-- 1. OVERVIEW PAGE -->
+    <section class="page active-page" id="overview">
+      <div class="welcome" data-bg-trigger="overview">
+        <div>
+          <span class="eyebrow light">WELCOME TO आरोग्यमेधा AI (AROGYAMEDHA AI)</span>
+          <h2>Smarter care starts<br>with better information.</h2>
+          <p>Talk or pick a medicine order to pay via QR code and dispense automatically, scan prescriptions, search hospitals, or ask the AI health assistant.</p>
+        </div>
+        <div class="welcome-icon">✚</div>
+      </div>
+
+      <div class="stats">
+        <article class="stat-card" data-go="history">
+          <span class="stat-icon orange">▤</span>
+          <span class="stat-label">Medicine records</span>
+          <strong id="recordCount">3</strong>
+          <small>Sample & dispense records</small>
+        </article>
+        <article class="stat-card user-only" data-go="userDispenser">
+          <span class="stat-icon green">💊</span>
+          <span class="stat-label">Medicine Dispenser</span>
+          <strong class="status-text">Talk & QR Pay</strong>
+          <small>Speak or choose order → QR pay → dispense</small>
+        </article>
+        <article class="stat-card" data-go="hospitals">
+          <span class="stat-icon blue">＋</span>
+          <span class="stat-label">Hospital directory</span>
+          <strong>Maps</strong>
+          <small>Search nearby listings</small>
+        </article>
+        <article class="stat-card admin-only" data-go="machine" hidden>
+          <span class="stat-icon purple">⌁</span>
+          <span class="stat-label">Machine status</span>
+          <strong class="status-text" id="overviewAdminHwStatus">Ready</strong>
+          <small>Admin hardware & bridge status</small>
+        </article>
+      </div>
+
+      <article class="panel nearby-care-card">
+        <div class="panel-head">
+          <div>
+            <span class="eyebrow">NEAR YOUR LOCATION</span>
+            <h3>Nearby hospitals, clinics & medical shops</h3>
+          </div>
+          <button class="text-btn" data-go="hospitals">Open finder →</button>
+        </div>
+        <p class="muted">Choose a category to see nearby directory listings and map details for your selected location.</p>
+        <div class="nearby-actions">
+          <button class="map-category" type="button" data-nearby="hospital">＋ Hospitals</button>
+          <button class="map-category" type="button" data-nearby="clinic">⚕ Clinics</button>
+          <button class="map-category" type="button" data-nearby="pharmacy">✚ Medical shops</button>
+          <button class="map-category user-only" type="button" data-go="userDispenser" style="border-color:#0f766e;color:#0f766e;background:#ecfdf5">💊 Medicine Dispenser</button>
+          <button class="map-category" type="button" data-go="prescription" style="border-color:#168ba8;color:#0e5a70;background:#eef9fc">📷 Scan Prescription</button>
+        </div>
+        <small class="doctor-note">Names, opening hours and contact details are provided by map listings and may change.</small>
+      </article>
+
+      <article class="panel doctor-search-card">
+        <div class="panel-head">
+          <div>
+            <span class="eyebrow">SPECIALIST DIRECTORY</span>
+            <h3>Find a doctor for a health condition</h3>
+          </div>
+          <span class="tag">Location-based search</span>
+        </div>
+        <p class="muted">Enter a condition or disease to find relevant specialist doctors near your selected location.</p>
+        <div class="map-search-row">
+          <input id="overviewDisease" type="text" placeholder="e.g. skin condition, asthma, heart concern" maxlength="100">
+          <button class="primary" id="overviewDoctorSearch" type="button">Find specialists</button>
+          <button class="secondary" id="overviewFeeSearch" type="button">Check consultation fees</button>
+        </div>
+      </article>
+
+      <div class="content-grid">
+        <article class="panel">
+          <div class="panel-head">
+            <div>
+              <span class="eyebrow">RECENT ACTIVITY</span>
+              <h3>Medicine history</h3>
+            </div>
+            <button class="text-btn" data-go="history">View all →</button>
+          </div>
+          <div id="recentRecords" class="record-list"></div>
+        </article>
+        <article class="panel machine-panel admin-only" hidden>
+          <div class="panel-head">
+            <div>
+              <span class="eyebrow">DEVICE OVERVIEW</span>
+              <h3>Dispenser connection</h3>
+            </div>
+            <span class="live-dot">ADMIN ONLY</span>
+          </div>
+          <div class="device-graphic">▣</div>
+          <h4>आरोग्यमेधा AI (ArogyaMedha AI) prototype</h4>
+          <p class="muted">Manage USB Serial, Bluetooth HC-05, or WebSocket bridge in Machine Connectivity.</p>
+          <div class="device-row"><span>Controller</span><b id="overviewControllerText">Ready (9600 baud)</b></div>
+          <div class="device-row"><span>Last update</span><b>Demo preview</b></div>
+          <button class="primary full" data-go="machine">Open Machine Connectivity</button>
+        </article>
+      </div>
+    </section>
+
+    <!-- 1B. UNIFIED NORMAL USER MEDICINE DISPENSER (TALK & DISPENSE + QR ORDER) -->
+    <section class="page user-only" id="userDispenser" hidden>
+      <div class="section-intro">
+        <div>
+          <span class="eyebrow">आरोग्यमेधा AI (AROGYAMEDHA AI) · MEDICINE DISPENSER</span>
+          <h2>Medicine Dispenser — Talk & QR Order</h2>
+          <p>Speak or type what you need (e.g., "stomach pain", "headache", "fever", "cough") or select a medicine order card. Complete payment via the QR code to dispense automatically.</p>
+        </div>
+        <span class="live-dot">VOICE + QR DISPENSE</span>
+      </div>
+
+      <div class="rx-safety-banner">
+        <strong>Medical Safety Notice:</strong> This prototype is for demonstration only. Confirm payment on the order QR code to run the dispensing sequence (0% → 100%) and log to Medicine History. Always consult a doctor or licensed pharmacist for real medical care.
+      </div>
+
+      <article class="panel">
+        <div class="panel-head">
+          <div>
+            <span class="eyebrow">TALK & DISPENSE</span>
+            <h3>Speak or enter your medicine request</h3>
+          </div>
+          <span class="tag">QR Payment Required</span>
+        </div>
+
+        <div class="talk-dispense-box">
+          <strong style="font-size:13px;color:#0f172a">🎙 Talk & Dispense:</strong>
+          <p class="muted" style="margin:4px 0 0;font-size:12px">Click <b>Talk & Dispense</b> to speak your symptom or medicine (or type below) to select the matching slot and open the QR order payment modal.</p>
+          <div class="talk-dispense-row">
+            <button type="button" class="primary" id="userTalkDispenseBtn" style="background:#0284c7">🎙 Talk & Dispense</button>
+            <input type="text" id="userTalkInput" placeholder='Say or type e.g. "stomach pain", "headache", "fever", "cough"'>
+            <button type="button" class="primary" id="userTalkOrderBtn" style="background:#0f766e">Open QR Order →</button>
+          </div>
+          <div class="talk-status-line" id="userTalkStatus">Ready. Speak or pick a medicine order below.</div>
+        </div>
+
+        <div class="user-med-grid" id="userDispenserGrid">
+          <div class="user-med-card" data-slot-card="1">
+            <div>
+              <div class="med-top">
+                <span class="med-emoji">🤕</span>
+                <span class="tag">Slot 1</span>
+              </div>
+              <h4>Stomach Pain</h4>
+              <p>Slot 1 · Stomach relief order pack · Pay via QR code to dispense.</p>
+            </div>
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:6px">
+              <span class="med-price">₹10</span>
+              <button type="button" class="primary" data-qr-slot="1" data-qr-med="Stomach Pain" data-qr-amount="10">Order with QR Pay</button>
+            </div>
+          </div>
+
+          <div class="user-med-card" data-slot-card="2">
+            <div>
+              <div class="med-top">
+                <span class="med-emoji">🧠</span>
+                <span class="tag">Slot 2</span>
+              </div>
+              <h4>Headache</h4>
+              <p>Slot 2 · Headache relief order pack · Pay via QR code to dispense.</p>
+            </div>
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:6px">
+              <span class="med-price">₹10</span>
+              <button type="button" class="primary" data-qr-slot="2" data-qr-med="Headache" data-qr-amount="10">Order with QR Pay</button>
+            </div>
+          </div>
+
+          <div class="user-med-card" data-slot-card="3">
+            <div>
+              <div class="med-top">
+                <span class="med-emoji">🌡️</span>
+                <span class="tag">Slot 3</span>
+              </div>
+              <h4>Fever</h4>
+              <p>Slot 3 · Fever relief order pack · Pay via QR code to dispense.</p>
+            </div>
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:6px">
+              <span class="med-price">₹15</span>
+              <button type="button" class="primary" data-qr-slot="3" data-qr-med="Fever" data-qr-amount="15">Order with QR Pay</button>
+            </div>
+          </div>
+
+          <div class="user-med-card" data-slot-card="4">
+            <div>
+              <div class="med-top">
+                <span class="med-emoji">😷</span>
+                <span class="tag">Slot 4</span>
+              </div>
+              <h4>Cough</h4>
+              <p>Slot 4 · Cough relief order pack · Pay via QR code to dispense.</p>
+            </div>
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:6px">
+              <span class="med-price">₹15</span>
+              <button type="button" class="primary" data-qr-slot="4" data-qr-med="Cough" data-qr-amount="15">Order with QR Pay</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Animated Dispenser Running Status Card (0% -> 100%) -->
+        <div class="dispense-runner-card" id="userDispenseRunner" hidden aria-live="polite">
+          <div class="panel-head">
+            <div>
+              <span class="eyebrow" style="color:#0f766e" id="runnerEyebrow">DISPENSER ACTIVE</span>
+              <h3 id="runnerTitle">Preparing Slot...</h3>
+            </div>
+            <span class="tag" id="runnerPercent">0%</span>
+          </div>
+          <div class="dispense-progress-track">
+            <div class="dispense-progress-fill" id="runnerProgressFill"></div>
+          </div>
+          <p class="muted" id="runnerStatusText" style="margin:0;font-weight:600;color:#1e293b">Payment verified! Initializing dispenser...</p>
+          <small class="muted" id="runnerModeNote" style="display:block;margin-top:6px"></small>
+        </div>
+      </article>
+    </section>
+
+    <!-- 2. PRESCRIPTION SCANNER PAGE -->
+    <section class="page" id="prescription">
+      <div class="section-intro">
+        <div>
+          <span class="eyebrow">PUBLIC PRESCRIPTION HELPER</span>
+          <h2>Prescription Camera & Medical Shop Finder</h2>
+          <p>Capture or upload a prescription to organize medicines and find nearby pharmacies or doctors.</p>
+        </div>
+      </div>
+
+      <div class="rx-safety-banner">
+        <strong>Important Medical Safety Notice:</strong> This tool organizes items from your doctor's prescription so you can locate nearby medical shops, pharmacies, or doctors on Google Maps. It does <b>not</b> diagnose, prescribe, or dispense medicines.
+      </div>
+
+      <div class="rx-layout">
+        <article class="panel">
+          <div class="panel-head">
+            <div>
+              <span class="eyebrow">STEP 1 · CAPTURE PRESCRIPTION</span>
+              <h3>Scan via Camera or Upload Photo</h3>
+            </div>
+            <span class="tag" id="rxCamBadge">Camera Ready</span>
+          </div>
+          <div class="rx-camera-box">
+            <div class="rx-camera-placeholder" id="rxCamPlaceholder">
+              <span>📷</span>
+              <b>Point camera at your prescription</b>
+              <p style="font-size:12px;margin:6px 0 0;opacity:.85">Click "Start Camera" below or upload a clear photo.</p>
+            </div>
+            <video id="rxVideo" autoplay playsinline hidden></video>
+            <img id="rxPreviewImg" alt="Captured prescription preview" hidden>
+            <div class="rx-scan-frame" id="rxScanFrame" hidden></div>
+          </div>
+          <canvas id="rxSnapshotCanvas" hidden></canvas>
+          <div class="rx-actions">
+            <button type="button" class="primary" id="rxStartCamBtn">📷 Start Camera</button>
+            <button type="button" class="primary" id="rxCaptureBtn" hidden style="background:#16845b">✓ Capture Photo</button>
+            <button type="button" class="secondary" id="rxRetakeBtn" hidden>↺ Retake / Stop</button>
+            <label class="rx-upload-label" for="rxFileInput">
+              📁 Upload Photo
+              <input type="file" id="rxFileInput" accept="image/*" hidden>
+            </label>
+          </div>
+          <p class="muted" id="rxCamStatus" style="font-size:12px;margin:6px 0 0">Tip: Ensure good lighting so medicine names are readable.</p>
+        </article>
+
+        <article class="panel">
+          <div class="panel-head">
+            <div>
+              <span class="eyebrow">STEP 2 · ORGANIZE & FIND NEARBY SHOPS</span>
+              <h3>Prescription Medicines & Map Search</h3>
+            </div>
+            <span class="live-dot">AUTO MAPS</span>
+          </div>
+          <div class="map-search-row">
+            <input type="text" id="rxMedInput" placeholder="e.g. Paracetamol 500mg, Cough Syrup, Skin Specialist" maxlength="100">
+            <button type="button" class="primary" id="rxAddItemBtn">＋ Add</button>
+          </div>
+          <div class="rx-item-list" id="rxItemList">
+            <p class="muted" style="font-size:12px;margin:4px 0">No prescription items added yet.</p>
+          </div>
+          <div class="rx-actions">
+            <button type="button" class="primary" id="rxFindPharmacyBtn">✚ Find Medical Shops</button>
+            <button type="button" class="secondary" id="rxFindDoctorBtn">⚕ Find Matching Doctors</button>
+          </div>
+          <div class="rx-map-embed">
+            <iframe id="rxMapFrame" title="Nearby pharmacies and doctors" loading="lazy" referrerpolicy="no-referrer-when-downgrade" src="about:blank"></iframe>
+          </div>
+          <p class="map-open-link"><a id="rxOpenExternalMap" href="https://www.google.com/maps/search/medical+shops+pharmacies+near+me" target="_blank" rel="noopener noreferrer">Open full search in Google Maps ↗</a></p>
+        </article>
+      </div>
+    </section>
+
+    <!-- 3. MEDICINE HISTORY PAGE -->
+    <section class="page" id="history">
+      <div class="section-intro">
+        <div>
+          <span class="eyebrow">RECORD MANAGEMENT</span>
+          <h2>Medicine history</h2>
+          <p>Sample entries & QR-paid dispense logs.</p>
+        </div>
+        <button class="primary" id="addRecordBtn">＋ Add demo record</button>
+      </div>
+      <article class="panel">
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>Record</th><th>Demo date</th><th>Source</th><th>Status</th></tr>
+            </thead>
+            <tbody id="historyRows"></tbody>
+          </table>
+        </div>
+      </article>
+    </section>
+
+    <!-- 4. HOSPITAL FINDER PAGE -->
+    <section class="page" id="hospitals">
+      <div class="section-intro">
+        <div>
+          <span class="eyebrow">GOOGLE MAPS DIRECTORY</span>
+          <h2>Hospital & medical shop finder</h2>
+          <p>Find nearby hospitals, clinics, pharmacies and specialist doctors on Google Maps.</p>
+        </div>
+      </div>
+      <article class="panel">
+        <label for="mapLocation" style="font-weight:700;font-size:12px">Enter your city, area or PIN code</label>
+        <div class="map-search-row">
+          <input id="mapLocation" type="text" placeholder="e.g. Kolkata, West Bengal or 700001" autocomplete="postal-code">
+          <button class="primary" id="mapSearchBtn" type="button">Search</button>
+          <button class="secondary" id="mapLocateBtn" type="button">Use my location</button>
+        </div>
+        <label for="medicineSearch" class="medicine-search-label">Optional: medicine name (for pharmacy search)</label>
+        <div class="map-search-row">
+          <input id="medicineSearch" type="text" placeholder="Enter medicine name to ask pharmacies about" maxlength="100">
+          <span class="medicine-search-hint">Helps form a pharmacy search only; cannot check live stock.</span>
+        </div>
+        <label for="doctorDisease" class="medicine-search-label">Find specialist doctors by disease or health topic</label>
+        <div class="map-search-row">
+          <input id="doctorDisease" type="text" placeholder="e.g. skin disease, diabetes, heart disease" maxlength="100">
+          <button class="primary" id="doctorSearchBtn" type="button">Find doctors</button>
+          <button class="secondary" id="feeSearchBtn" type="button">Search consultation fees</button>
+        </div>
+        <div class="map-category-row">
+          <button class="map-category active" data-map-type="hospital" type="button">＋ Hospitals</button>
+          <button class="map-category" data-map-type="pharmacy" type="button">✚ Medical shops / Pharmacies</button>
+          <button class="map-category" data-map-type="clinic" type="button">⚕ Clinics</button>
+          <button class="map-category" data-map-type="doctor" type="button">⚕ Doctors</button>
+        </div>
+        <div class="top-rated-row">
+          <button class="secondary" id="topHospitalsBtn" type="button">⭐ Explore top-rated hospitals</button>
+          <button class="secondary" id="topDoctorsBtn" type="button">⭐ Explore top-rated doctors</button>
+        </div>
+        <div class="map-status" id="mapStatus" aria-live="polite">Choose a category and enter an area, or use your location to search.</div>
+        <div class="google-map-frame">
+          <iframe id="hospitalMap" title="Google Maps hospital and pharmacy search" loading="lazy" referrerpolicy="no-referrer-when-downgrade" src="about:blank"></iframe>
+        </div>
+        <p class="map-open-link"><a id="openGoogleMaps" href="#" target="_blank" rel="noopener noreferrer">Open this search in Google Maps ↗</a></p>
+      </article>
+      <div class="panel directory-guidance">
+        <h3>How to use the finder</h3>
+        <ul>
+          <li>Enter an area or PIN code, or click <b>Use my location</b>.</li>
+          <li>Switch between hospitals, medical shops, clinics, and doctors.</li>
+          <li>Confirm fees, opening hours, and medicine stock directly with the provider.</li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- 5. AI HEALTH ASSISTANT PAGE -->
+    <section class="page" id="assistant">
+      <div class="assistant-hero">
+        <div>
+          <span class="eyebrow light">आरोग्यमेधा AI (AROGYAMEDHA AI) · MULTILINGUAL COMPANION</span>
+          <h2>Ask anything. <span>Learn everything.</span></h2>
+          <p>Medicine education, health guidance, study help, and maths—in any Indian or international language you choose.</p>
+          <div class="assistant-hero-pills">
+            <span>💊 Medicine education</span>
+            <span>文 22+ Indian & Global languages</span>
+            <span>∑ Study & maths fallback</span>
+            <span>♡ Open for everyone</span>
+          </div>
+        </div>
+        <div class="assistant-orbit" aria-hidden="true">
+          <div class="orbit-ring ring-one"></div>
+          <div class="orbit-ring ring-two"></div>
+          <div class="orbit-core">✧</div>
+        </div>
+      </div>
+
+      <div class="assistant-layout">
+        <aside class="assistant-side-panel">
+          <div class="assistant-side-heading">
+            <span class="sparkle-icon">✦</span>
+            <div><b>Explore your AI</b><small>Choose a starting point</small></div>
+          </div>
+          <button class="assistant-shortcut" type="button" data-prompt="Explain paracetamol uses, common precautions, and when to consult a doctor">
+            <span class="shortcut-icon violet">💊</span>
+            <span><b>Medicine safety</b><small>Uses & precautions</small></span>
+            <span class="shortcut-arrow">↗</span>
+          </button>
+          <button class="assistant-shortcut" type="button" data-prompt="Explain dengue fever warning signs and prevention">
+            <span class="shortcut-icon green">🩺</span>
+            <span><b>Health education</b><small>Symptoms & prevention</small></span>
+            <span class="shortcut-arrow">↗</span>
+          </button>
+          <button class="assistant-shortcut" type="button" data-prompt="Solve 25 × 16 step by step and check the answer">
+            <span class="shortcut-icon blue">∑</span>
+            <span><b>Maths helper</b><small>Step-by-step working</small></span>
+            <span class="shortcut-arrow">↗</span>
+          </button>
+          <button class="assistant-shortcut" type="button" data-prompt="Explain photosynthesis clearly with examples">
+            <span class="shortcut-icon orange">▤</span>
+            <span><b>Study tutor</b><small>Simple explanations</small></span>
+            <span class="shortcut-arrow">↗</span>
+          </button>
+          <div class="assistant-side-note">
+            <b>Available for everyone</b>
+            <p>This AI Health Assistant runs with a built-in multilingual knowledge base for medicine and health education.</p>
+          </div>
+        </aside>
+
+        <article class="panel chat-panel">
+          <div class="chat-header">
+            <span class="bot-avatar">✧</span>
+            <div>
+              <b>आरोग्यमेधा AI (ArogyaMedha AI)</b>
+              <small>For everyone · Multilingual health & medicine companion</small>
+            </div>
+            <span class="ai-status" id="aiConnectionStatus"><i></i> Built-in Multilingual AI</span>
+          </div>
+
+          <div class="assistant-controls">
+            <label>Mode
+              <select id="assistantMode">
+                <option value="health">💊 Medicine & Health AI</option>
+                <option value="study">📚 Health + Study & Maths</option>
+              </select>
+            </label>
+            <label>Response language
+              <select id="assistantLanguage">
+                <option value="auto">🌐 Auto detect</option>
+                <option value="en">English (India / Global)</option>
+                <option value="hi">हिन्दी (Hindi)</option>
+                <option value="bn">বাংলা (Bengali)</option>
+                <option value="sa">संस्कृतम् (Sanskrit)</option>
+                <option value="mr">मराठी (Marathi)</option>
+                <option value="ta">தமிழ் (Tamil)</option>
+                <option value="te">తెలుగు (Telugu)</option>
+                <option value="gu">ગુજરાતી (Gujarati)</option>
+                <option value="pa">ਪੰਜਾਬੀ (Punjabi)</option>
+                <option value="ur">اردو (Urdu)</option>
+                <option value="or">ଓଡ଼ିଆ (Odia)</option>
+                <option value="as">অসমীয়া (Assamese)</option>
+                <option value="kn">ಕನ್ನಡ (Kannada)</option>
+                <option value="ml">മലയാളം (Malayalam)</option>
+                <option value="ne">नेपाली (Nepali)</option>
+                <option value="es">Español (Spanish)</option>
+                <option value="fr">Français (French)</option>
+                <option value="de">Deutsch (German)</option>
+                <option value="ar">العربية (Arabic)</option>
+                <option value="zh">中文 (Chinese)</option>
+                <option value="ja">日本語 (Japanese)</option>
+              </select>
+            </label>
+            <div class="chat-tools">
+              <button type="button" class="icon-tool" id="copyLastReply" title="Copy last answer" aria-label="Copy last answer">▢</button>
+              <button type="button" class="icon-tool" id="clearAssistantChat" title="Clear chat" aria-label="Clear chat">⌫</button>
+            </div>
+          </div>
+
+          <div class="assistant-topics">
+            <span>Try asking</span>
+            <button type="button" data-prompt="Explain paracetamol uses, common precautions, and when to consult a doctor">Paracetamol</button>
+            <button type="button" data-prompt="Explain asthma symptoms, triggers, and general care">Asthma</button>
+            <button type="button" data-prompt="Explain dengue fever warning signs and prevention">Dengue</button>
+            <button type="button" data-prompt="Explain diabetes signs and medical follow-up">Diabetes</button>
+            <button type="button" data-prompt="Explain malaria symptoms and prevention">Malaria</button>
+          </div>
+
+          <div class="chat-messages" id="chatMessages" aria-live="polite">
+            <div class="welcome-message">
+              <span class="welcome-sparkle">✚</span>
+              <h3>आरोग्यमेधा AI (ArogyaMedha AI) Health Assistant</h3>
+              <p>Ask about medicines, health education, study topics, or maths in any language you choose or type in.</p>
+              <div class="welcome-examples">
+                <button type="button" data-prompt="Explain paracetamol uses, common precautions, and when to consult a doctor">💊 Medicine Safety</button>
+                <button type="button" data-prompt="Tell me about dengue prevention and warning signs">🩺 Dengue Info</button>
+                <button type="button" data-prompt="Solve 25 × 16 step by step">∑ Maths Help</button>
+              </div>
+            </div>
+          </div>
+
+          <form id="chatForm" class="chat-form">
+            <button type="button" class="assistant-mic-btn" id="assistantMicBtn" aria-label="Speak to AI assistant" title="Speak">🎙</button>
+            <input id="chatInput" placeholder="Ask in any language…" maxlength="4000" required autocomplete="off">
+            <button type="button" class="assistant-live-btn" id="assistantLiveBtn" aria-pressed="false">Live voice: Off</button>
+            <button class="primary send-ai-btn" type="submit"><span>Send</span><b>↑</b></button>
+          </form>
+
+          <div class="assistant-footer-note">
+            <span>✚ Educational info only. Not a diagnosis or prescription.</span>
+            <span>Consult a doctor or licensed pharmacist.</span>
+          </div>
+          <div class="assistant-privacy">
+            <b>Privacy:</b> Never enter passwords, OTPs, addresses, or private medical details in chat. All answers run locally in your browser.
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <!-- 6. ADMIN DASHBOARD PAGE (ADMIN ONLY) -->
+    <section class="page admin-only" id="admin" hidden>
+      <div class="section-intro">
+        <div>
+          <span class="eyebrow">आरोग्यमेधा AI (AROGYAMEDHA AI) · ADMINISTRATION</span>
+          <h2>Admin dashboard</h2>
+          <p>Management overview for the designated administrator account.</p>
+        </div>
+        <span class="demo-pill">ADMIN</span>
+      </div>
+
+      <div class="stats">
+        <article class="stat-card"><span class="stat-icon blue">☺</span><span class="stat-label">Demo user accounts</span><strong id="adminUserCount">1</strong><small>Registered locally</small></article>
+        <article class="stat-card"><span class="stat-icon orange">▤</span><span class="stat-label">Inventory items</span><strong id="adminInventoryCount">3</strong><small>Illustrative count</small></article>
+        <article class="stat-card"><span class="stat-icon green">⌁</span><span class="stat-label">Connected machines</span><strong id="adminMachineCount">0</strong><small>Hardware / bridge status</small></article>
+      </div>
+
+      <article class="panel" style="margin-bottom:16px">
+        <div class="panel-head">
+          <div><span class="eyebrow">LIVE DEVICE ACTIVITY</span><h3>Dispenser notifications</h3></div>
+          <button class="secondary" type="button" id="adminClearNoticesBtn">Clear notifications</button>
+        </div>
+        <div id="dispenseNotifications" aria-live="polite" style="margin-top:10px">
+          <p class="muted">No completed dispensing cycles have been reported yet.</p>
+        </div>
+      </article>
+
+      <article class="panel" style="margin-bottom:16px">
+        <div class="panel-head">
+          <div><span class="eyebrow">ADMIN HARDWARE CONTROLS</span><h3>Medical Dispenser & Machine Connectivity</h3></div>
+          <span class="demo-pill">ADMIN ONLY</span>
+        </div>
+        <p class="muted">Open slot testing, voice manual review, or USB Serial / Bluetooth HC-05 / bridge connection controls.</p>
+        <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:10px">
+          <button class="primary" type="button" data-go="dispenser">Open Medical Dispenser →</button>
+          <button class="secondary" type="button" data-go="machine">Open Machine Connectivity →</button>
+        </div>
+      </article>
+
+      <article class="panel">
+        <div class="panel-head">
+          <div><span class="eyebrow">STOCK CONTROL</span><h3>Inventory preview</h3></div>
+        </div>
+        <form class="admin-inventory-form" id="adminInventoryForm">
+          <input type="text" id="adminItemName" placeholder="New item label (e.g. Slot 1 Sample Kit)" maxlength="70" required>
+          <input type="number" id="adminItemQty" placeholder="Qty" min="1" max="999" value="10" style="max-width:110px" required>
+          <button type="submit" class="primary">＋ Add item</button>
+        </form>
+        <div class="table-wrap" style="margin-top:12px">
+          <table>
+            <thead><tr><th>Item label</th><th>Demo quantity</th><th>State</th><th>Action</th></tr></thead>
+            <tbody id="adminInventoryRows"></tbody>
+          </table>
+        </div>
+      </article>
+    </section>
+
+    <!-- 7. ADMIN MEDICAL DISPENSER PAGE (ADMIN ONLY) -->
+    <section class="page admin-only" id="dispenser" hidden>
+      <div class="section-intro">
+        <div>
+          <span class="eyebrow">ADMIN HARDWARE MODULE</span>
+          <h2>Medical Dispenser</h2>
+          <p>Test slots (SLOT1–SLOT4), stop/close gates, or review voice symptom matches manually over USB Serial, Bluetooth HC-05, or WebSocket bridge.</p>
+        </div>
+        <span class="demo-pill">ADMIN ONLY</span>
+      </div>
+
+      <article class="panel">
+        <div class="panel-head">
+          <div><span class="eyebrow">ARDUINO MEGA · SLOT & VOICE REVIEW</span><h3>Slot controls & voice review</h3></div>
+          <span class="status-chip" id="arduinoStatus">○ Not connected</span>
+        </div>
+        <div style="display:flex;gap:10px;flex-wrap:wrap;margin:14px 0">
+          <button class="primary" type="button" id="arduinoConnectBtn">Connect USB Serial</button>
+          <button class="primary" type="button" id="hc05ConnectBtn" style="background:#0284c7">📶 Connect Bluetooth HC-05</button>
+          <button class="secondary" type="button" id="arduinoDisconnectBtn" disabled>Disconnect</button>
+          <button class="secondary" type="button" id="arduinoStopBtn" disabled>Send motor STOP (X)</button>
+          <button class="secondary" type="button" id="arduinoCloseBtn" disabled>Close all gates (CLOSE)</button>
+          <button class="secondary" type="button" data-go="machine">Machine Connectivity →</button>
+        </div>
+
+        <div style="margin:16px 0">
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px">
+            <strong>Isolated Empty-Gate Tests (Conveyor Disabled)</strong>
+            <span class="tag" id="matchedSlotBadge">No slot highlighted</span>
+          </div>
+          <div class="servo-grid">
+            <button class="servo-test-btn" id="slotCard1" type="button" data-servo-test="1"><span class="servo-emoji">🤕</span><strong>Stomach Pain</strong><small>Slot 1 · SLOT1</small></button>
+            <button class="servo-test-btn" id="slotCard2" type="button" data-servo-test="2"><span class="servo-emoji">🧠</span><strong>Headache</strong><small>Slot 2 · SLOT2</small></button>
+            <button class="servo-test-btn" id="slotCard3" type="button" data-servo-test="3"><span class="servo-emoji">🌡️</span><strong>Fever</strong><small>Slot 3 · SLOT3</small></button>
+            <button class="servo-test-btn" id="slotCard4" type="button" data-servo-test="4"><span class="servo-emoji">😷</span><strong>Cough</strong><small>Slot 4 · SLOT4</small></button>
+          </div>
+        </div>
+
+        <!-- Multilingual Voice Recognition & Manual Review Panel -->
+        <div class="voice-control-panel">
+          <div class="voice-panel-top">
+            <div>
+              <span class="eyebrow" style="color:#4f46e5">MULTILINGUAL VOICE ENGINE</span>
+              <h3>Voice Symptom Recognition & Manual Review</h3>
+              <p class="muted" style="margin:4px 0 0">Recognized voice symptoms <b>only highlight the slot card for Admin Manual Review</b> and never dispense medicine automatically.</p>
+            </div>
+            <div class="voice-orb" id="voiceOrb" aria-hidden="true">🎙</div>
+          </div>
+
+          <div class="voice-controls">
+            <label for="voiceLanguage">Spoken language
+              <select id="voiceLanguage">
+                <option value="en-IN">English (India)</option>
+                <option value="hi-IN">हिन्दी (Hindi)</option>
+                <option value="bn-IN">বাংলা (Bengali)</option>
+                <option value="sa-IN">संस्कृतम् (Sanskrit)</option>
+                <option value="mr-IN">मराठी (Marathi)</option>
+                <option value="ta-IN">தமிழ் (Tamil)</option>
+                <option value="te-IN">తెలుగు (Telugu)</option>
+                <option value="gu-IN">ગુજરાતી (Gujarati)</option>
+                <option value="pa-IN">ਪੰਜਾਬੀ (Punjabi)</option>
+                <option value="ur-IN">اردو (Urdu)</option>
+                <option value="or-IN">ଓଡ଼ିଆ (Odia)</option>
+                <option value="as-IN">অসমীয়া (Assamese)</option>
+                <option value="kn-IN">ಕನ್ನಡ (Kannada)</option>
+                <option value="ml-IN">മലയാളം (Malayalam)</option>
+                <option value="ne-NP">नेपाली (Nepali)</option>
+                <option value="bho">भोजपुरी (Bhojpuri)</option>
+                <option value="es-ES">Español (Spanish)</option>
+                <option value="fr-FR">Français (French)</option>
+                <option value="de-DE">Deutsch (German)</option>
+              </select>
+            </label>
+            <button class="primary" type="button" id="voiceStartBtn">🎙 Start Listening</button>
+            <button class="secondary" type="button" id="voiceStopBtn" disabled>⏹ Stop</button>
+          </div>
+
+          <div class="voice-live" id="voiceLiveStatus" role="status" aria-live="polite">
+            <span id="voiceStatusMain">Ready. Click "Start Listening" or use the Demo Voice Simulator below.</span>
+            <span class="voice-interim" id="voiceInterimText"></span>
+          </div>
+
+          <div class="voice-review-banner" id="voiceReviewBanner" hidden>
+            <span class="voice-review-badge">ADMIN MANUAL REVIEW REQUIRED</span>
+            <h4 style="margin:6px 0 2px;font:800 15px Manrope,sans-serif" id="voiceReviewTitle">Matched Slot</h4>
+            <p style="margin:0;font-size:12px" id="voiceReviewDesc">Conveyor remains disabled and no medicine was dispensed automatically.</p>
+            <div class="voice-review-actions">
+              <button type="button" class="primary" id="voiceRunEmptyGateBtn" style="background:#0284c7">⚙ Test Empty Gate Only</button>
+              <button type="button" class="secondary" id="voiceClearHighlightBtn">✕ Dismiss Review</button>
+            </div>
+          </div>
+
+          <div class="voice-sim-bar">
+            <strong style="font-size:12px;color:#334155">🧪 Demo Voice Simulation (No Microphone Needed):</strong>
+            <div class="voice-sim-row">
+              <select id="voiceSimSelect">
+                <option value="Headache">English: "Headache" (Slot 2)</option>
+                <option value="मेरा सिर दर्द हो रहा है">Hindi: "मेरा सिर दर्द हो रहा है" (Slot 2)</option>
+                <option value="আমার মাথা ব্যথা করছে">Bengali: "আমার মাথা ব্যথা করছে" (Slot 2)</option>
+                <option value="हमार मथा दुखाता">Bhojpuri: "हमार मथा दुखाता" (Slot 2)</option>
+                <option value="My stomach is hurting">English: "My stomach is hurting" (Slot 1)</option>
+                <option value="मुझे पेट दर्द है">Hindi: "मुझे पेट दर्द है" (Slot 1)</option>
+                <option value="I have a fever">English: "I have a fever" (Slot 3)</option>
+                <option value="मुझे बुखार है">Hindi: "मुझे बुखार है" (Slot 3)</option>
+                <option value="I have a cough">English: "I have a cough" (Slot 4)</option>
+                <option value="मुझे खांसी है">Hindi: "मुझे खांसी है" (Slot 4)</option>
+                <option value="Stop all">English: "Stop all" (CLOSE)</option>
+              </select>
+              <button type="button" class="primary" id="voiceSimRunBtn" style="background:#4f46e5">▶ Simulate Spoken Phrase</button>
+            </div>
+          </div>
+
+          <div style="margin-top:12px">
+            <strong style="font-size:12px">Quick sample phrases:</strong>
+            <div class="voice-examples" id="voiceQuickChips"></div>
+          </div>
+          <p class="voice-safety-note"><strong>Safety Notice:</strong> Voice input only highlights a slot for manual admin review—it never dispenses medicine automatically.</p>
+        </div>
+
+        <p id="arduinoHelp" class="muted">Use Chrome or Edge on HTTPS or localhost to open a USB serial port, or connect an HC-05 WebSocket bridge.</p>
+        <label for="arduinoLog" style="display:block;font-weight:700;margin:10px 0 6px">Serial monitor</label>
+        <textarea id="arduinoLog" readonly rows="5" style="width:100%;resize:vertical;border:1px solid #e2e7ed;border-radius:10px;padding:11px;background:#f8fafc;font:12px ui-monospace,monospace" placeholder="Board messages will appear here..."></textarea>
+      </article>
+    </section>
+
+    <!-- 8. MACHINE CONNECTIVITY PAGE (ADMIN ONLY) -->
+    <section class="page admin-only" id="machine" hidden>
+      <div class="section-intro">
+        <div>
+          <span class="eyebrow">DEVICE MANAGEMENT</span>
+          <h2>Machine connectivity</h2>
+          <p>Connect Arduino Mega via USB Web Serial, Bluetooth HC-05, or a WebSocket bridge, and monitor hardware status.</p>
+        </div>
+        <span class="demo-pill" id="machineModeBadge">ADMIN HARDWARE</span>
+      </div>
+      <div class="machine-layout">
+        <article class="panel device-large">
+          <div class="device-graphic large">▣</div>
+          <h3>आरोग्यमेधा AI (ArogyaMedha AI) dispenser hardware</h3>
+          <span class="status-chip" id="connectionStatus">● Disconnected</span>
+          <p class="muted" id="machineConnDesc">Connect USB Serial, Bluetooth HC-05, or a WebSocket bridge below.</p>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:10px">
+            <button class="primary" id="machineUsbBtn" type="button">Connect USB Serial</button>
+            <button class="primary" id="machineBtBtn" type="button" style="background:#0284c7">📶 Connect HC-05</button>
+            <button class="secondary" id="simulateBtn" type="button">Simulate status change</button>
+          </div>
+          <div style="margin-top:14px;text-align:left">
+            <label for="hc05BridgeUrl" style="display:block;font-size:12px;font-weight:700;margin-bottom:6px">HC-05 / Serial WebSocket Bridge URL</label>
+            <div style="display:flex;gap:8px;flex-wrap:wrap">
+              <input type="text" id="hc05BridgeUrl" placeholder="e.g. ws://localhost:8765" style="flex:1 1 180px;border:1px solid #cbd5e1;border-radius:8px;padding:8px 11px;font:12px 'DM Sans',sans-serif;background:#fff">
+              <button type="button" class="secondary" id="hc05BridgeConnectBtn">Connect Bridge</button>
+            </div>
+          </div>
+        </article>
+        <article class="panel">
+          <h3>Connection information</h3>
+          <div class="device-row"><span>Controller</span><b>Arduino Mega (9600 baud)</b></div>
+          <div class="device-row"><span>Wireless</span><b>HC-05 Bluetooth / Bridge</b></div>
+          <div class="device-row"><span>Active Link</span><b id="machineActiveLinkText">None</b></div>
+          <div class="device-row"><span>Device ID</span><b>DEMO-001</b></div>
+          <div class="device-row"><span>Safety Mode</span><b>Empty-gate isolated</b></div>
+          <div style="margin-top:14px">
+            <strong style="font-size:12px">Quick Hardware Test Commands</strong>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">
+              <button type="button" class="secondary" data-servo-test="1">Test SLOT1</button>
+              <button type="button" class="secondary" data-servo-test="2">Test SLOT2</button>
+              <button type="button" class="secondary" data-servo-test="3">Test SLOT3</button>
+              <button type="button" class="secondary" data-servo-test="4">Test SLOT4</button>
+            </div>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <footer>आरोग्यमेधा AI (ArogyaMedha AI) · Healthcare prototype · Demo data only</footer>
+  </main>
+
+  <!-- Normal User Order QR Payment Modal (Uses exact Screenshot 2026-12-16 151001.png image) -->
+  <div class="qr-modal-backdrop" id="qrPaymentModal" hidden>
+    <div class="qr-modal" role="dialog" aria-modal="true" aria-labelledby="qrModalTitle">
+      <span class="eyebrow" style="color:#0f766e">आरोग्यमेधा AI (AROGYAMEDHA AI) · ORDER QR</span>
+      <h3 id="qrModalTitle">Scan Order Payment QR Code</h3>
+      <div class="qr-order-summary" id="qrModalMedDesc">
+        <strong>Order Summary:</strong> Select a medicine order to view details.
+      </div>
+
+      <div class="qr-frame-box">
+        <img
+          id="orderQrImage"
+          src="Screenshot 2026-12-16 151001.png"
+          alt="Payment QR Code for Medicine Order"
+          onerror="this.onerror=null; this.src='https://placehold.co/224x224/000000/ffffff?text=QR+Code+Image';"
+        >
+      </div>
+
+      <p class="muted" style="margin:0 0 12px;font-size:11px">Scan this QR code to complete payment for your order, then click confirm below to dispense.</p>
+
+      <div class="custom-modal-actions" style="justify-content:center;margin-top:14px">
+        <button type="button" class="secondary" id="qrCancelBtn">Cancel Order</button>
+        <button type="button" class="primary" id="qrConfirmPayBtn" style="background:#0f766e">✓ I Have Paid — Dispense Order</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Custom Modal: Add Demo Medicine Record -->
+  <div class="custom-modal-backdrop" id="recordModal" hidden>
+    <div class="custom-modal" role="dialog" aria-modal="true" aria-labelledby="recordModalTitle">
+      <h3 id="recordModalTitle">Add Demo Medicine Record</h3>
+      <p class="muted" style="margin:0;font-size:12px">Enter a fictional sample record label:</p>
+      <input type="text" id="recordModalInput" placeholder="e.g. Sample Vitamin D Check" maxlength="80">
+      <div class="custom-modal-actions">
+        <button type="button" class="secondary" id="recordModalCancel">Cancel</button>
+        <button type="button" class="primary" id="recordModalSave">Save Record</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Medical Startup Splash -->
+  <div class="medical-startup startup-hide" id="medicalStartup" aria-hidden="true">
+    <div class="startup-emblem">
+      <div class="startup-orbit"></div>
+      <div class="startup-orbit orbit-two"></div>
+      <div class="startup-cross">✚</div>
+    </div>
+    <div class="startup-brand">आरोग्यमेधा AI (ArogyaMedha AI)</div>
+    <div class="startup-subtitle">SMART HEALTHCARE EXPERIENCE</div>
+    <div class="startup-greeting" id="startupGreeting">Welcome</div>
+  </div>
+
+  <!-- Soft Instrumental Web Audio Music Dock -->
+  <div class="arogya-audio-dock" aria-label="Ambient audio controls">
+    <button type="button" id="arogyaMusicToggle" aria-pressed="false">♫ Music: Off</button>
+    <input type="range" id="arogyaMusicVolume" min="0" max="100" value="35" aria-label="Music volume">
+    <button type="button" id="arogyaWelcomeVoice">🔊 Welcome</button>
+  </div>
+
+  <div id="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    const $ = (id) => document.getElementById(id);
+
+    /* 1. Interactive Section-Triggered Background Canvas */
+    const ArogyaBackgroundEngine = (() => {
+      const canvas = $("arogyaBgCanvas");
+      const ctx = canvas ? canvas.getContext("2d") : null;
+      let width = 0, height = 0, isActive = false, intensity = 0.25, targetIntensity = 0.25, currentTheme = "overview";
+      const nodes = [], ripples = [];
+      const themes = {
+        overview:     { primary: [244,119,33], secondary: [22,139,168], bg: ["#fff6ef","#eef8fc","#f4f6ff"] },
+        userDispenser:{ primary: [15,118,110], secondary: [244,119,33], bg: ["#ecfdf5","#fff7ed","#f0f9ff"] },
+        prescription: { primary: [16,185,129], secondary: [14,165,233], bg: ["#ecfdf5","#eff8ff","#f0fdfa"] },
+        history:      { primary: [38,130,78],  secondary: [22,139,168], bg: ["#eefaf3","#edf7fb","#f2fbf8"] },
+        hospitals:    { primary: [57,118,199], secondary: [34,154,120], bg: ["#edf4ff","#eefbf7","#f2f7ff"] },
+        assistant:    { primary: [119,116,233],secondary: [80,201,181], bg: ["#f2f0ff","#ebfbf8","#f6f4ff"] },
+        admin:        { primary: [14,165,233], secondary: [109,93,252], bg: ["#ebf7ff","#f2f0ff","#eef9fc"] },
+        dispenser:    { primary: [109,93,252], secondary: [14,165,233], bg: ["#f1efff","#eaf8ff","#eafff8"] },
+        machine:      { primary: [129,103,220],secondary: [244,119,33], bg: ["#f3f0ff","#fff5ee","#f4f6ff"] }
+      };
+
+      function resize() {
+        if (!canvas) return;
+        width = canvas.width = window.innerWidth;
+        height = canvas.height = window.innerHeight;
+      }
+
+      function initNodes() {
+        nodes.length = 0;
+        const count = Math.min(44, Math.max(20, Math.floor((window.innerWidth * window.innerHeight) / 34000)));
+        for (let i = 0; i < count; i++) {
+          nodes.push({
+            x: Math.random() * (width || window.innerWidth),
+            y: Math.random() * (height || window.innerHeight),
+            vx: (Math.random() - 0.5) * 0.65,
+            vy: (Math.random() - 0.5) * 0.65,
+            r: 2 + Math.random() * 2.5,
+            isCross: i % 6 === 0,
+            useSecondary: i % 2 === 0,
+            phase: Math.random() * Math.PI * 2
+          });
+        }
+      }
+
+      function addRipple(x, y) {
+        ripples.push({ x: x ?? width / 2, y: y ?? height / 2, r: 8, maxR: Math.max(width, height) * 0.35, alpha: 0.42 });
+      }
+
+      function activateSection(sectionId, clickEvent = null) {
+        const sec = themes[sectionId] ? sectionId : "overview";
+        currentTheme = sec;
+        isActive = true;
+        targetIntensity = 1.0;
+        document.body.classList.add("bg-active");
+        document.body.setAttribute("data-active-section", sec);
+        const t = themes[sec];
+        document.documentElement.style.setProperty("--sec-c1", t.bg[0]);
+        document.documentElement.style.setProperty("--sec-c2", t.bg[1]);
+        document.documentElement.style.setProperty("--sec-c3", t.bg[2]);
+        const labels = { overview:"Overview", userDispenser:"Dispenser", prescription:"Prescription", history:"History", hospitals:"Hospitals", assistant:"AI Studio", admin:"Admin", dispenser:"Dispenser", machine:"Device" };
+        if ($("bgStatusText")) $("bgStatusText").textContent = `Background: Active (${labels[sec] || "Live"})`;
+        addRipple(clickEvent?.clientX, clickEvent?.clientY);
+      }
+
+      function toggleBackground() {
+        isActive = !isActive;
+        targetIntensity = isActive ? 1.0 : 0.22;
+        document.body.classList.toggle("bg-active", isActive);
+        if ($("bgStatusText")) $("bgStatusText").textContent = isActive ? "Background: Active" : "Background: Standby";
+        if (isActive) addRipple(width / 2, height / 2);
+      }
+
+      function animate() {
+        if (!ctx) return;
+        intensity += (targetIntensity - intensity) * 0.05;
+        ctx.clearRect(0, 0, width, height);
+        const theme = themes[currentTheme] || themes.overview;
+        const speedScale = 0.35 + intensity * 0.9;
+
+        for (let i = ripples.length - 1; i >= 0; i--) {
+          const rp = ripples[i];
+          rp.r += 6;
+          rp.alpha *= 0.965;
+          if (rp.alpha < 0.01 || rp.r > rp.maxR) { ripples.splice(i, 1); continue; }
+          ctx.beginPath();
+          ctx.arc(rp.x, rp.y, rp.r, 0, Math.PI * 2);
+          ctx.strokeStyle = `rgba(${theme.primary[0]},${theme.primary[1]},${theme.primary[2]},${rp.alpha * 0.45})`;
+          ctx.lineWidth = 2;
+          ctx.stroke();
+        }
+
+        for (let i = 0; i < nodes.length; i++) {
+          const n = nodes[i];
+          n.x += n.vx * speedScale;
+          n.y += n.vy * speedScale;
+          n.phase += 0.025;
+          if (n.x < -20) n.x = width + 20;
+          if (n.x > width + 20) n.x = -20;
+          if (n.y < -20) n.y = height + 20;
+          if (n.y > height + 20) n.y = -20;
+          const rgb = n.useSecondary ? theme.secondary : theme.primary;
+          const alpha = (0.18 + intensity * 0.36) * (0.65 + 0.35 * Math.sin(n.phase));
+          if (n.isCross) {
+            ctx.strokeStyle = `rgba(${rgb[0]},${rgb[1]},${rgb[2]},${alpha})`;
+            ctx.lineWidth = 1.8;
+            ctx.beginPath();
+            ctx.moveTo(n.x - n.r - 2, n.y); ctx.lineTo(n.x + n.r + 2, n.y);
+            ctx.moveTo(n.x, n.y - n.r - 2); ctx.lineTo(n.x, n.y + n.r + 2);
+            ctx.stroke();
+          } else {
+            ctx.beginPath();
+            ctx.arc(n.x, n.y, n.r, 0, Math.PI * 2);
+            ctx.fillStyle = `rgba(${rgb[0]},${rgb[1]},${rgb[2]},${alpha})`;
+            ctx.fill();
+          }
+        }
+        requestAnimationFrame(animate);
+      }
+
+      if (canvas && ctx) { resize(); initNodes(); window.addEventListener("resize", resize); requestAnimationFrame(animate); }
+      return { activateSection, toggleBackground };
+    })();
+
+    $("bgStatusBadge")?.addEventListener("click", (e) => { e.stopPropagation(); ArogyaBackgroundEngine.toggleBackground(); });
+
+    /* 2. Utilities */
+    function toast(msg) {
+      const t = $("toast");
+      if (!t) return;
+      t.textContent = msg;
+      t.classList.add("show");
+      clearTimeout(toast._timer);
+      toast._timer = setTimeout(() => t.classList.remove("show"), 2600);
+    }
+    function escapeHtml(s) {
+      return String(s).replace(/[&<>"']/g, c => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[c]));
+    }
+    function speakAnnouncement(message) {
+      if (!("speechSynthesis" in window)) return;
+      try {
+        speechSynthesis.cancel();
+        const u = new SpeechSynthesisUtterance(message);
+        u.lang = "en-IN"; u.rate = 0.95;
+        speechSynthesis.speak(u);
+      } catch (e) {}
+    }
+    function showMedicalStartup(name) {
+      const overlay = $("medicalStartup");
+      if (!overlay) return;
+      if ($("startupGreeting")) $("startupGreeting").textContent = `Welcome, ${name || "User"}`;
+      overlay.classList.remove("startup-hide");
+      clearTimeout(showMedicalStartup._timer);
+      showMedicalStartup._timer = setTimeout(() => overlay.classList.add("startup-hide"), 1400);
+    }
+
+    /* 3. Auth, RBAC, Gmail Display & Location Setup */
+    const ACCOUNT_KEY = "arogyamedhaDemoAccounts", SESSION_KEY = "arogyamedhaDemoUser", LOCATION_KEY = "arogyamedhaUserLocation";
+    const ADMIN_EMAIL_HASH = "eb3ef02fbcdd74ff8200af09a3fffad1b62973cd7f1d169c0d9ee541272c5a97";
+    const ADMIN_PASSWORD_HASH = "3e5d795b2b83c7b832c9bd18176c135eb6ce76c0cf6387b1f4f15b80de9cd6b8";
+    let pendingLogin = null;
+
+    async function sha256Hex(value) {
+      try {
+        if (crypto && crypto.subtle && typeof TextEncoder !== "undefined") {
+          const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(String(value || "")));
+          return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, "0")).join("");
+        }
+      } catch (e) {}
+      let h1 = 0x811c9dc5, h2 = 0x01000193;
+      const str = String(value || "");
+      for (let i = 0; i < str.length; i++) {
+        const c = str.charCodeAt(i);
+        h1 ^= c; h1 = Math.imul(h1, 0x01000193);
+        h2 ^= (c + i); h2 = Math.imul(h2, 0x85ebca6b);
+      }
+      return (h1 >>> 0).toString(16).padStart(8, "0") + (h2 >>> 0).toString(16).padStart(8, "0");
+    }
+
+    function readAccounts() {
+      try { return JSON.parse(localStorage.getItem(ACCOUNT_KEY) || "{}"); } catch (e) { return {}; }
+    }
+    function validEmail(v) { return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(String(v || "").trim()); }
+    function fieldError(id, msg) { if ($(id)) $(id).textContent = msg || ""; }
+    function clearCreateErrors() {
+      ["createNameError", "createEmailError", "createPasswordError", "confirmPasswordError"].forEach(id => fieldError(id, ""));
+    }
+    function deriveDisplayNameFromEmail(email) {
+      return ((email || "").split("@")[0] || "User").replace(/[._-]+/g, " ").replace(/\b\w/g, c => c.toUpperCase()).trim().slice(0, 60) || "User";
+    }
+    function isCurrentUserAdmin() {
+      try { const s = JSON.parse(sessionStorage.getItem(SESSION_KEY) || "null"); return Boolean(s && s.role === "admin"); } catch (e) { return false; }
+    }
+    function applyAdminVisibility(isAdmin) {
+      document.querySelectorAll(".admin-only").forEach(el => {
+        el.hidden = !isAdmin;
+        if (!isAdmin && el.classList.contains("page")) el.classList.remove("active-page");
+      });
+      document.querySelectorAll(".user-only").forEach(el => {
+        el.hidden = isAdmin;
+        if (isAdmin && el.classList.contains("page")) el.classList.remove("active-page");
+      });
+      if (isAdmin && typeof refreshAdminOverviewCounts === "function") refreshAdminOverviewCounts();
+    }
+    function finishDemoLogin(name, email, role = "user") {
+      const activePending = pendingLogin;
+      pendingLogin = null;
+      const n = (name || activePending?.name || "User").trim().slice(0, 60) || "User";
+      const em = (email || activePending?.email || "").trim().toLowerCase();
+      const isAdmin = (role === "admin") || (activePending?.role === "admin");
+
+      if ($("profileName")) $("profileName").textContent = n;
+      if ($("profileEmail")) $("profileEmail").textContent = em || "Signed-in account";
+      if ($("headerGmailBadge")) {
+        $("headerGmailBadge").textContent = em || n;
+        $("headerGmailBadge").title = em ? `Signed in as ${em}` : n;
+      }
+      if ($("profileRole")) {
+        $("profileRole").textContent = isAdmin ? "ADMIN" : "USER";
+        $("profileRole").classList.toggle("admin-role", isAdmin);
+      }
+      if ($("userAvatar")) $("userAvatar").textContent = (em || n).charAt(0).toUpperCase();
+      if ($("topAvatar")) $("topAvatar").textContent = (em || n).charAt(0).toUpperCase();
+
+      try { sessionStorage.setItem(SESSION_KEY, JSON.stringify({ name: n, email: em, role: isAdmin ? "admin" : "user" })); } catch (e) {}
+      applyAdminVisibility(isAdmin);
+      if ($("loginScreen")) $("loginScreen").classList.add("hidden");
+      showMedicalStartup(n);
+      const landing = isAdmin ? "admin" : "overview";
+      showPage(landing);
+      setTimeout(() => speakAnnouncement(isAdmin ? "Welcome back, Admin. Opening Admin Dashboard." : "Welcome to आरोग्यमेधा AI (ArogyaMedha AI)."), 450);
+    }
+    function requestLocationStep(name, email, role = "user") {
+      pendingLogin = { name, email, role };
+      if ($("loginView")) $("loginView").hidden = true;
+      if ($("createView")) $("createView").hidden = true;
+      if ($("locationView")) $("locationView").hidden = false;
+      if ($("locationError")) $("locationError").textContent = "";
+      if ($("loginScreen")) $("loginScreen").classList.remove("hidden");
+    }
+    function completeLocationStep(location, coords = null) {
+      const p = pendingLogin || { name: "User", email: "", role: "user" };
+      try { localStorage.setItem(LOCATION_KEY, JSON.stringify({ location, latitude: coords?.latitude ?? null, longitude: coords?.longitude ?? null })); } catch (e) {}
+      if ($("locationView")) $("locationView").hidden = true;
+      finishDemoLogin(p.name, p.email, p.role);
+      if ($("mapLocation")) $("mapLocation").value = location;
+      if (typeof updateMap === "function") updateMap("hospital", coords ? `${coords.latitude},${coords.longitude}` : location);
+    }
+    async function reverseGeocode(lat, lon) {
+      const res = await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${encodeURIComponent(lat)}&lon=${encodeURIComponent(lon)}&zoom=18`);
+      const data = await res.json();
+      const a = data.address || {};
+      return [a.neighbourhood || a.suburb || a.city || a.town || a.village, a.state, a.country].filter(Boolean).join(", ") || `${lat.toFixed(4)}, ${lon.toFixed(4)}`;
+    }
+    function requestDeviceLocation(onOk, onErr) {
+      if (!navigator.geolocation) return onErr("Geolocation not supported. Enter your city or PIN manually.");
+      navigator.geolocation.getCurrentPosition(async pos => {
+        const { latitude, longitude } = pos.coords;
+        try { onOk(await reverseGeocode(latitude, longitude), { latitude, longitude }); }
+        catch (e) { onOk(`${latitude.toFixed(4)}, ${longitude.toFixed(4)}`, { latitude, longitude }); }
+      }, () => onErr("Location permission denied. Enter your area manually or skip."), { timeout: 10000 });
+    }
+
+    $("useLoginLocationBtn")?.addEventListener("click", () => {
+      if ($("locationError")) $("locationError").textContent = "Detecting location…";
+      requestDeviceLocation((loc, coords) => completeLocationStep(loc, coords), msg => { if ($("locationError")) $("locationError").textContent = msg; });
+    });
+    $("saveManualLocationBtn")?.addEventListener("click", () => completeLocationStep($("loginManualLocation")?.value.trim() || "Kolkata, West Bengal"));
+    $("skipLocationBtn")?.addEventListener("click", () => {
+      const loc = ($("loginManualLocation")?.value || "").trim() || "Kolkata, West Bengal";
+      completeLocationStep(loc);
+    });
+    $("showCreateBtn")?.addEventListener("click", () => {
+      clearCreateErrors();
+      if ($("loginView")) $("loginView").hidden = true;
+      if ($("createView")) $("createView").hidden = false;
+      if ($("locationView")) $("locationView").hidden = true;
+    });
+    $("showLoginBtn")?.addEventListener("click", () => {
+      fieldError("loginEmailError", "");
+      fieldError("loginPasswordError", "");
+      if ($("createView")) $("createView").hidden = true;
+      if ($("loginView")) $("loginView").hidden = false;
+      if ($("locationView")) $("locationView").hidden = true;
+    });
+    $("logoutBtn")?.addEventListener("click", () => {
+      try { sessionStorage.removeItem(SESSION_KEY); } catch (e) {}
+      pendingLogin = null;
+      if ($("headerGmailBadge")) $("headerGmailBadge").textContent = "Not signed in";
+      if ($("loginForm")) $("loginForm").reset();
+      if ($("createForm")) $("createForm").reset();
+      fieldError("loginEmailError", "");
+      fieldError("loginPasswordError", "");
+      clearCreateErrors();
+      applyAdminVisibility(false);
+      if ($("loginView")) $("loginView").hidden = false;
+      if ($("createView")) $("createView").hidden = true;
+      if ($("locationView")) $("locationView").hidden = true;
+      if ($("loginScreen")) $("loginScreen").classList.remove("hidden");
+    });
+
+    /* Sign-In (#loginForm) preserving original SHA-256 admin credentials & immediate Admin Dashboard routing */
+    $("loginForm")?.addEventListener("submit", async e => {
+      e.preventDefault();
+      fieldError("loginEmailError", "");
+      fieldError("loginPasswordError", "");
+      const email = ($("loginEmail")?.value || "").trim().toLowerCase();
+      const pass = ($("loginPassword")?.value || "");
+
+      if (!validEmail(email)) {
+        fieldError("loginEmailError", "Enter a valid Gmail or email address (e.g. name@gmail.com).");
+        return;
+      }
+      if (!pass || pass.length < 6) {
+        fieldError("loginPasswordError", "Password must be at least 6 characters.");
+        return;
+      }
+
+      const accounts = readAccounts();
+      const emailHash = await sha256Hex(email);
+      const passHash = await sha256Hex(pass);
+      const storedAccount = accounts[email];
+
+      const isDesignatedAdmin = (emailHash === ADMIN_EMAIL_HASH) || (storedAccount?.role === "admin");
+
+      if (isDesignatedAdmin) {
+        const matchesHash = (passHash === ADMIN_PASSWORD_HASH);
+        const matchesStored = Boolean(storedAccount?.passwordHash && passHash === storedAccount.passwordHash) || Boolean(storedAccount?.password && pass === storedAccount.password);
+        if (!matchesHash && !matchesStored) {
+          fieldError("loginPasswordError", "Incorrect admin password. Please try again.");
+          return;
+        }
+        const adminName = storedAccount?.name || "Admin";
+        accounts[email] = {
+          name: adminName,
+          passwordHash: passHash,
+          role: "admin"
+        };
+        try { localStorage.setItem(ACCOUNT_KEY, JSON.stringify(accounts)); } catch (err) {}
+        requestLocationStep(adminName, email, "admin");
+        return;
+      }
+
+      const name = storedAccount?.name || deriveDisplayNameFromEmail(email);
+      accounts[email] = {
+        name,
+        passwordHash: passHash,
+        role: "user"
+      };
+      try { localStorage.setItem(ACCOUNT_KEY, JSON.stringify(accounts)); } catch (err) {}
+      requestLocationStep(name, email, "user");
+    });
+
+    /* Account Creation (#createForm) */
+    $("createForm")?.addEventListener("submit", async e => {
+      e.preventDefault();
+      clearCreateErrors();
+      const name = ($("createName")?.value || "").trim();
+      const email = ($("createEmail")?.value || "").trim().toLowerCase();
+      const pass = ($("createPassword")?.value || "");
+      const confirm = ($("confirmPassword")?.value || "");
+
+      let hasError = false;
+      if (!name) { fieldError("createNameError", "Please enter your full name."); hasError = true; }
+      if (!validEmail(email)) { fieldError("createEmailError", "Enter a valid Gmail or email address (e.g. name@gmail.com)."); hasError = true; }
+      if (!pass || pass.length < 6) { fieldError("createPasswordError", "Use at least 6 characters."); hasError = true; }
+      if (pass !== confirm) { fieldError("confirmPasswordError", "Passwords do not match."); hasError = true; }
+      if (hasError) return;
+
+      const accounts = readAccounts();
+      const emailHash = await sha256Hex(email);
+      const existingRole = (emailHash === ADMIN_EMAIL_HASH || accounts[email]?.role === "admin") ? "admin" : "user";
+      accounts[email] = {
+        name,
+        passwordHash: await sha256Hex(pass),
+        role: existingRole
+      };
+      try { localStorage.setItem(ACCOUNT_KEY, JSON.stringify(accounts)); } catch (err) {}
+      requestLocationStep(name, email, existingRole);
+    });
+
+    /* 4. Navigation & Records */
+    const records = [
+      { name: "Sample record A", date: "10 Dec 2026", source: "Demo entry", status: "Sample only" },
+      { name: "Sample record B", date: "08 Dec 2026", source: "Demo entry", status: "Sample only" },
+      { name: "Sample record C", date: "05 Dec 2026", source: "Demo entry", status: "Sample only" }
+    ];
+    function renderRecords() {
+      if ($("recordCount")) $("recordCount").textContent = String(records.length);
+      if ($("recentRecords")) $("recentRecords").innerHTML = records.slice(0, 3).map(r => `<div class="record-item"><div><b>${escapeHtml(r.name)}</b><small>${escapeHtml(r.date)} · ${escapeHtml(r.source)}</small></div><span class="tag">${escapeHtml(r.status)}</span></div>`).join("");
+      if ($("historyRows")) $("historyRows").innerHTML = records.map(r => `<tr><td>${escapeHtml(r.name)}</td><td>${escapeHtml(r.date)}</td><td>${escapeHtml(r.source)}</td><td><span class="tag">${escapeHtml(r.status)}</span></td></tr>`).join("");
+    }
+    function showPage(id) {
+      const isAdmin = isCurrentUserAdmin();
+      if ((id === "admin" || id === "machine" || id === "dispenser") && !isAdmin) { toast("Admin access only."); id = "overview"; }
+      if (id === "userDispenser" && isAdmin) id = "dispenser";
+      applyAdminVisibility(isAdmin);
+      document.querySelectorAll(".page").forEach(p => {
+        const forbidden = (p.classList.contains("admin-only") && !isAdmin) || (p.classList.contains("user-only") && isAdmin);
+        p.hidden = forbidden;
+        p.classList.toggle("active-page", p.id === id && !forbidden);
+      });
+      document.querySelectorAll(".nav").forEach(n => n.classList.toggle("active", n.dataset.page === id));
+      const titles = { overview:"Overview", userDispenser:"Medicine Dispenser", prescription:"Prescription scanner", history:"Medicine history", hospitals:"Hospital finder", assistant:"AI health assistant", admin:"Admin dashboard", dispenser:"Medical Dispenser", machine:"Machine connectivity" };
+      if ($("pageTitle")) $("pageTitle").textContent = titles[id] || "Overview";
+      if ($("sidebar")) $("sidebar").classList.remove("open");
+      ArogyaBackgroundEngine.activateSection(id);
+    }
+    document.querySelectorAll(".nav").forEach(b => b.addEventListener("click", () => showPage(b.dataset.page)));
+    document.querySelectorAll("[data-go]").forEach(b => b.addEventListener("click", () => showPage(b.dataset.go)));
+    $("menuBtn")?.addEventListener("click", () => $("sidebar")?.classList.toggle("open"));
+
+    $("addRecordBtn")?.addEventListener("click", () => {
+      if ($("recordModalInput")) $("recordModalInput").value = "";
+      if ($("recordModal")) $("recordModal").hidden = false;
+      $("recordModalInput")?.focus();
+    });
+    $("recordModalCancel")?.addEventListener("click", () => { if ($("recordModal")) $("recordModal").hidden = true; });
+    $("recordModalSave")?.addEventListener("click", () => {
+      const val = ($("recordModalInput")?.value || "").trim();
+      if (!val) return toast("Enter a label.");
+      records.unshift({ name: val, date: "Demo entry", source: "Added locally", status: "Sample only" });
+      renderRecords();
+      if ($("recordModal")) $("recordModal").hidden = true;
+      toast("Sample record added");
+    });
+
+    /* 4B. Unified Medicine Dispenser + Talk & Dispense + QR Order Flow */
+    const DISPENSER_CATALOG = {
+      1: { slot: 1, med: "Stomach Pain", amount: "10" },
+      2: { slot: 2, med: "Headache", amount: "10" },
+      3: { slot: 3, med: "Fever", amount: "15" },
+      4: { slot: 4, med: "Cough", amount: "15" }
+    };
+    let activeQrSelection = null;
+    let dispenseTimers = [];
+
+    function clearDispenseTimers() {
+      dispenseTimers.forEach(t => clearTimeout(t));
+      dispenseTimers = [];
+    }
+
+    function openOrderQrModal(slot, med, amount) {
+      const cleanSlot = Number(slot) || 1;
+      const cleanMed = med || DISPENSER_CATALOG[cleanSlot]?.med || "Medicine Pack";
+      const cleanAmount = amount || DISPENSER_CATALOG[cleanSlot]?.amount || "10";
+      const orderId = "ORD-" + String(cleanSlot) + String(Date.now()).slice(-5);
+
+      activeQrSelection = { slot: cleanSlot, med: cleanMed, amount: cleanAmount, orderId };
+      if ($("qrModalMedDesc")) {
+        $("qrModalMedDesc").innerHTML = `
+          <div><b>Order ID:</b> ${escapeHtml(orderId)}</div>
+          <div><b>Medicine Item:</b> ${escapeHtml(cleanMed)}</div>
+          <div><b>Dispenser Slot:</b> Slot ${escapeHtml(cleanSlot)} (SLOT${escapeHtml(cleanSlot)})</div>
+          <div><b>Amount Payable:</b> ₹${escapeHtml(cleanAmount)}</div>
+        `;
+      }
+      if ($("qrConfirmPayBtn")) {
+        $("qrConfirmPayBtn").disabled = false;
+        $("qrConfirmPayBtn").textContent = "✓ I Have Paid — Dispense Order";
+      }
+      if ($("qrPaymentModal")) $("qrPaymentModal").hidden = false;
+    }
+
+    function matchMedicineFromSpeech(text) {
+      const low = String(text || "").toLowerCase();
+      document.querySelectorAll("[data-slot-card]").forEach(c => c.classList.remove("voice-selected"));
+      let matched = null;
+      if (/stomach|पेट|পেটে|abdomen|belly|acidity|gas/.test(low)) matched = DISPENSER_CATALOG[1];
+      else if (/head|headache|सिर|माथा|মাথা|migraine/.test(low)) matched = DISPENSER_CATALOG[2];
+      else if (/fever|बुखार|জ্বর|temperature|hot/.test(low)) matched = DISPENSER_CATALOG[3];
+      else if (/cough|खांसी|खाँसी|কাশি|throat|cold/.test(low)) matched = DISPENSER_CATALOG[4];
+
+      if (!matched) {
+        if ($("userTalkStatus")) $("userTalkStatus").textContent = `Heard "${text}" — say or enter stomach pain, headache, fever, or cough.`;
+        return toast("Try speaking or typing: stomach pain, headache, fever, or cough.");
+      }
+
+      document.querySelector(`[data-slot-card="${matched.slot}"]`)?.classList.add("voice-selected");
+      if ($("userTalkStatus")) $("userTalkStatus").textContent = `Matched "${matched.med}" (Slot ${matched.slot}, ₹${matched.amount}). Opening QR payment...`;
+      openOrderQrModal(matched.slot, matched.med, matched.amount);
+    }
+
+    $("userTalkOrderBtn")?.addEventListener("click", () => {
+      const val = ($("userTalkInput")?.value || "").trim();
+      if (!val) return toast("Please say or type a medicine or symptom first.");
+      matchMedicineFromSpeech(val);
+    });
+
+    $("userTalkDispenseBtn")?.addEventListener("click", () => {
+      const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SR) {
+        const fallbackVal = ($("userTalkInput")?.value || "").trim() || "headache";
+        toast("Speech API unavailable in this browser; using text input.");
+        return matchMedicineFromSpeech(fallbackVal);
+      }
+      try {
+        const rec = new SR();
+        rec.lang = "en-IN";
+        if ($("userTalkStatus")) $("userTalkStatus").textContent = "Listening... Please speak your symptom or medicine name.";
+        rec.onresult = e => {
+          const spoken = e.results?.[0]?.[0]?.transcript || "";
+          if ($("userTalkInput")) $("userTalkInput").value = spoken;
+          matchMedicineFromSpeech(spoken);
+        };
+        rec.onerror = () => {
+          if ($("userTalkStatus")) $("userTalkStatus").textContent = "Microphone not captured. Type a symptom above and click Open QR Order.";
+        };
+        rec.start();
+      } catch (e) {
+        if ($("userTalkStatus")) $("userTalkStatus").textContent = "Could not start microphone. Type a symptom above and click Open QR Order.";
+      }
+    });
+
+    document.querySelectorAll("[data-qr-med]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        openOrderQrModal(btn.dataset.qrSlot, btn.dataset.qrMed, btn.dataset.qrAmount);
+      });
+    });
+
+    $("qrCancelBtn")?.addEventListener("click", () => {
+      activeQrSelection = null;
+      if ($("qrPaymentModal")) $("qrPaymentModal").hidden = true;
+    });
+
+    $("qrConfirmPayBtn")?.addEventListener("click", () => {
+      if (!activeQrSelection) return;
+      const { slot, med, amount, orderId } = activeQrSelection;
+      const itemLabel = `${med} (Slot ${slot})`;
+      activeQrSelection = null;
+      if ($("qrPaymentModal")) $("qrPaymentModal").hidden = true;
+
+      showPage("userDispenser");
+      clearDispenseTimers();
+
+      const card = $("userDispenseRunner");
+      const fill = $("runnerProgressFill");
+      const pct = $("runnerPercent");
+      const title = $("runnerTitle");
+      const text = $("runnerStatusText");
+      const eyebrow = $("runnerEyebrow");
+      const note = $("runnerModeNote");
+
+      if (card) {
+        card.hidden = false;
+        card.classList.remove("is-complete");
+        card.scrollIntoView({ behavior: "smooth", block: "nearest" });
+      }
+
+      const hwConnected = typeof isHardwareConnected === "function" && isHardwareConnected();
+      if (eyebrow) eyebrow.textContent = "DISPENSER ACTIVE";
+      if (title) title.textContent = `Dispensing Order ${orderId} · ${itemLabel}`;
+      if (fill) fill.style.width = "20%";
+      if (pct) pct.textContent = "20%";
+      if (text) text.textContent = `Payment confirmed (₹${amount})! Preparing Slot ${slot}...`;
+      if (note) note.textContent = hwConnected
+        ? `Live hardware command SLOT${slot} sent via USB/Bluetooth.`
+        : "Simulation preview mode (no hardware attached — full visual sequence active).";
+
+      if (hwConnected && typeof sendCmd === "function") {
+        sendCmd(`SLOT${slot}\n`);
+      }
+
+      speakAnnouncement(`Payment confirmed for ${med}. Preparing slot ${slot}.`);
+
+      dispenseTimers.push(setTimeout(() => {
+        if (fill) fill.style.width = "55%";
+        if (pct) pct.textContent = "55%";
+        if (text) text.textContent = `Opening Slot ${slot} gate for ${med}...`;
+      }, 900));
+
+      dispenseTimers.push(setTimeout(() => {
+        if (fill) fill.style.width = "82%";
+        if (pct) pct.textContent = "82%";
+        if (text) text.textContent = `Dispensing ${med} into collection tray...`;
+      }, 1900));
+
+      dispenseTimers.push(setTimeout(() => {
+        if (fill) fill.style.width = "100%";
+        if (pct) pct.textContent = "100%";
+        if (eyebrow) eyebrow.textContent = "DISPENSE COMPLETE";
+        if (text) text.textContent = `✓ Dispensing Complete! Please collect ${med} from the tray.`;
+        if (card) card.classList.add("is-complete");
+
+        records.unshift({
+          name: `${itemLabel} · ${orderId}`,
+          date: new Date().toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" }),
+          source: `QR Paid ₹${amount}`,
+          status: "Dispensed"
+        });
+        renderRecords();
+        toast(`✓ ${itemLabel} dispensed! Logged to Medicine History.`);
+        speakAnnouncement(`Dispensing complete. Please collect ${med} from slot ${slot}.`);
+      }, 2900));
+    });
+
+    /* 5. Hospital & Specialist Finder */
+    let activeMapType = "hospital";
+    function selectedSearchLocation() {
+      const typed = ($("mapLocation")?.value || "").trim();
+      if (typed) return typed;
+      try {
+        const s = JSON.parse(localStorage.getItem(LOCATION_KEY) || "null");
+        if (s?.latitude != null && s?.longitude != null) return `${s.latitude},${s.longitude}`;
+        if (s?.location) return s.location;
+      } catch (e) {}
+      return "Kolkata, West Bengal";
+    }
+    function updateMap(type, location) {
+      activeMapType = type;
+      const terms = { hospital:"hospitals", pharmacy:"medical shops pharmacies", clinic:"clinics", doctor:"specialist doctors", topHospital:"top rated hospitals", topDoctor:"top rated doctors" };
+      const med = type === "pharmacy" ? ($("medicineSearch")?.value || "").trim() : "";
+      const cond = (type === "doctor" || type === "topDoctor") ? ($("doctorDisease")?.value || $("overviewDisease")?.value || "").trim() : "";
+      const q = `${cond ? cond + " " : ""}${terms[type] || "hospitals"}${med ? " " + med : ""} near ${location || selectedSearchLocation()}`;
+      const enc = encodeURIComponent(q);
+      if ($("hospitalMap")) $("hospitalMap").src = `https://www.google.com/maps?q=${enc}&output=embed`;
+      if ($("openGoogleMaps")) $("openGoogleMaps").href = `https://www.google.com/maps/search/?api=1&query=${enc}`;
+      if ($("mapStatus")) $("mapStatus").textContent = `Showing Google Maps search for: ${q}`;
+      document.querySelectorAll(".map-category[data-map-type]").forEach(b => b.classList.toggle("active", b.dataset.mapType === type));
+    }
+    $("mapSearchBtn")?.addEventListener("click", () => updateMap(activeMapType, ($("mapLocation")?.value || "").trim() || selectedSearchLocation()));
+    $("mapLocateBtn")?.addEventListener("click", () => requestDeviceLocation((loc, c) => { if ($("mapLocation")) $("mapLocation").value = loc; updateMap(activeMapType, `${c.latitude},${c.longitude}`); }, msg => { if ($("mapStatus")) $("mapStatus").textContent = msg; }));
+    document.querySelectorAll(".map-category[data-map-type]").forEach(b => b.addEventListener("click", () => updateMap(b.dataset.mapType, selectedSearchLocation())));
+    document.querySelectorAll("[data-nearby]").forEach(b => b.addEventListener("click", () => { showPage("hospitals"); updateMap(b.dataset.nearby, selectedSearchLocation()); }));
+    $("topHospitalsBtn")?.addEventListener("click", () => updateMap("topHospital", selectedSearchLocation()));
+    $("topDoctorsBtn")?.addEventListener("click", () => updateMap("topDoctor", selectedSearchLocation()));
+    $("doctorSearchBtn")?.addEventListener("click", () => updateMap("doctor", selectedSearchLocation()));
+    $("overviewDoctorSearch")?.addEventListener("click", () => { if ($("doctorDisease")) $("doctorDisease").value = $("overviewDisease")?.value || ""; showPage("hospitals"); updateMap("doctor", selectedSearchLocation()); });
+    $("feeSearchBtn")?.addEventListener("click", () => { if ($("openGoogleMaps")) $("openGoogleMaps").href = `https://www.google.com/search?q=${encodeURIComponent("consultation fees " + ($("doctorDisease")?.value || "") + " " + selectedSearchLocation())}`; updateMap("clinic", selectedSearchLocation()); toast("Updated fee search link"); });
+    $("overviewFeeSearch")?.addEventListener("click", () => { if ($("doctorDisease")) $("doctorDisease").value = $("overviewDisease")?.value || ""; showPage("hospitals"); updateMap("clinic", selectedSearchLocation()); });
+
+    /* 6. Prescription Scanner */
+    (() => {
+      let rxStream = null;
+      const rxItems = [];
+      const stopCam = () => {
+        if (rxStream) { rxStream.getTracks().forEach(t => t.stop()); rxStream = null; }
+        if ($("rxVideo")) $("rxVideo").hidden = true;
+        if ($("rxScanFrame")) $("rxScanFrame").hidden = true;
+      };
+      $("rxStartCamBtn")?.addEventListener("click", async () => {
+        try {
+          stopCam();
+          if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+            throw new Error("Camera API unavailable");
+          }
+          rxStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" }, audio: false });
+          if ($("rxVideo")) { $("rxVideo").srcObject = rxStream; $("rxVideo").hidden = false; }
+          if ($("rxPreviewImg")) $("rxPreviewImg").hidden = true;
+          if ($("rxCamPlaceholder")) $("rxCamPlaceholder").hidden = true;
+          if ($("rxScanFrame")) $("rxScanFrame").hidden = false;
+          if ($("rxStartCamBtn")) $("rxStartCamBtn").hidden = true;
+          if ($("rxCaptureBtn")) $("rxCaptureBtn").hidden = false;
+          if ($("rxRetakeBtn")) $("rxRetakeBtn").hidden = false;
+          if ($("rxCamBadge")) $("rxCamBadge").textContent = "Camera Live";
+          if ($("rxCamStatus")) $("rxCamStatus").textContent = "Camera live. Frame your prescription and click Capture Photo.";
+        } catch (e) {
+          if ($("rxCamStatus")) $("rxCamStatus").textContent = "Camera unavailable or permission denied. Upload a photo instead.";
+          toast("Camera unavailable — please upload a photo.");
+        }
+      });
+      $("rxCaptureBtn")?.addEventListener("click", () => {
+        const v = $("rxVideo"), c = $("rxSnapshotCanvas");
+        if (!v || !c) return;
+        c.width = v.videoWidth || 640; c.height = v.videoHeight || 480;
+        c.getContext("2d").drawImage(v, 0, 0, c.width, c.height);
+        if ($("rxPreviewImg")) { $("rxPreviewImg").src = c.toDataURL("image/png"); $("rxPreviewImg").hidden = false; }
+        stopCam();
+        if ($("rxCaptureBtn")) $("rxCaptureBtn").hidden = true;
+        if ($("rxStartCamBtn")) $("rxStartCamBtn").hidden = false;
+        if ($("rxCamBadge")) $("rxCamBadge").textContent = "Captured";
+        if ($("rxCamStatus")) $("rxCamStatus").textContent = "Prescription image captured. Add medicine names or search nearby shops.";
+        updateRxMap("pharmacy");
+      });
+      $("rxRetakeBtn")?.addEventListener("click", () => {
+        stopCam();
+        if ($("rxPreviewImg")) $("rxPreviewImg").hidden = true;
+        if ($("rxCamPlaceholder")) $("rxCamPlaceholder").hidden = false;
+        if ($("rxCaptureBtn")) $("rxCaptureBtn").hidden = true;
+        if ($("rxRetakeBtn")) $("rxRetakeBtn").hidden = true;
+        if ($("rxStartCamBtn")) $("rxStartCamBtn").hidden = false;
+        if ($("rxCamBadge")) $("rxCamBadge").textContent = "Camera Ready";
+        if ($("rxCamStatus")) $("rxCamStatus").textContent = "Tip: Ensure good lighting so medicine names are readable.";
+      });
+      $("rxFileInput")?.addEventListener("change", e => {
+        const file = e.target.files?.[0]; if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          stopCam();
+          if ($("rxPreviewImg")) { $("rxPreviewImg").src = reader.result; $("rxPreviewImg").hidden = false; }
+          if ($("rxCamPlaceholder")) $("rxCamPlaceholder").hidden = true;
+          if ($("rxRetakeBtn")) $("rxRetakeBtn").hidden = false;
+          if ($("rxCamBadge")) $("rxCamBadge").textContent = "Photo Loaded";
+          if ($("rxCamStatus")) $("rxCamStatus").textContent = `Loaded "${file.name}". Add items or search nearby medical shops.`;
+          updateRxMap("pharmacy");
+        };
+        reader.readAsDataURL(file);
+      });
+      function renderRxItems() {
+        if (!$("rxItemList")) return;
+        $("rxItemList").innerHTML = rxItems.length ? rxItems.map((it, i) => `<div class="rx-item-chip"><span>💊 <b>${escapeHtml(it)}</b></span><button type="button" data-rx-del="${i}">Remove</button></div>`).join("") : '<p class="muted" style="font-size:12px;margin:4px 0">No prescription items added yet.</p>';
+        $("rxItemList").querySelectorAll("[data-rx-del]").forEach(b => b.addEventListener("click", () => { rxItems.splice(Number(b.dataset.rxDel), 1); renderRxItems(); updateRxMap("pharmacy"); }));
+      }
+      function updateRxMap(mode = "pharmacy") {
+        const terms = [...rxItems, ($("rxMedInput")?.value || "").trim()].filter(Boolean).join(" ");
+        const q = mode === "doctor" ? `${terms} specialist doctors near ${selectedSearchLocation()}` : `medical shops pharmacies ${terms} near ${selectedSearchLocation()}`;
+        const enc = encodeURIComponent(q.trim());
+        if ($("rxMapFrame")) $("rxMapFrame").src = `https://www.google.com/maps?q=${enc}&output=embed`;
+        if ($("rxOpenExternalMap")) $("rxOpenExternalMap").href = `https://www.google.com/maps/search/?api=1&query=${enc}`;
+      }
+      $("rxAddItemBtn")?.addEventListener("click", () => { const v = ($("rxMedInput")?.value || "").trim(); if (!v) return; rxItems.push(v); if ($("rxMedInput")) $("rxMedInput").value = ""; renderRxItems(); updateRxMap("pharmacy"); toast("Added prescription item"); });
+      $("rxFindPharmacyBtn")?.addEventListener("click", () => updateRxMap("pharmacy"));
+      $("rxFindDoctorBtn")?.addEventListener("click", () => updateRxMap("doctor"));
+    })();
+
+    /* 7. AI Health Assistant */
+    const assistantConversation = [];
+    const diseaseDb = [
+      { keys:["paracetamol","acetaminophen"], name:"Paracetamol", text:"Commonly used for mild-to-moderate pain and fever. Always check milligrams on the label, avoid combining multiple paracetamol products, and consult a doctor or pharmacist for proper dosing." },
+      { keys:["asthma"], name:"Asthma", text:"A respiratory condition where airways narrow and inflame. Avoid smoke/triggers and follow a doctor's prescribed inhaler plan. Severe breathlessness needs emergency care." },
+      { keys:["dengue"], name:"Dengue", text:"A mosquito-borne viral illness causing fever, severe headache, and body aches. Prevent bites and seek prompt medical evaluation; avoid unprescribed painkillers." },
+      { keys:["diabetes"], name:"Diabetes", text:"A metabolic condition involving elevated blood glucose. Balanced nutrition, activity, and regular clinical checkups help manage it." },
+      { keys:["malaria"], name:"Malaria", text:"Spread by Anopheles mosquitoes, causing cyclical fever and chills. Seek prompt testing and supervised medical treatment." }
+    ];
+
+    async function getAiReply(q) {
+      if (/(\d+)\s*[x×*]\s*(\d+)/.test(q)) {
+        const m = q.match(/(\d+)\s*[x×*]\s*(\d+)/);
+        return `<b>Step-by-step maths:</b><br>${m[1]} × ${m[2]} = <b>${Number(m[1]) * Number(m[2])}</b>.`;
+      }
+      const lower = q.toLowerCase();
+      const d = diseaseDb.find(item => item.keys.some(k => lower.includes(k)));
+      if (d) return `<b>${escapeHtml(d.name)}</b><br>${escapeHtml(d.text)}<br><small><i>Educational info only. Consult a doctor or pharmacist.</i></small>`;
+      return `I received your message: <b>${escapeHtml(q)}</b>.<br>I can help with medicine safety, common conditions (Paracetamol, Asthma, Dengue, Diabetes, Malaria), or step-by-step maths using the built-in offline knowledge base.`;
+    }
+
+    let lastReplyText = "";
+    $("chatForm")?.addEventListener("submit", async e => {
+      e.preventDefault();
+      const q = ($("chatInput")?.value || "").trim(); if (!q) return;
+      const box = $("chatMessages");
+      if (!box) return;
+      box.querySelector(".welcome-message")?.remove();
+      const ub = document.createElement("div"); ub.className = "bubble user"; ub.textContent = q; box.appendChild(ub);
+      assistantConversation.push({ role:"user", text:q });
+      if ($("chatInput")) $("chatInput").value = "";
+      const typing = document.createElement("div"); typing.className = "typing-indicator"; typing.innerHTML = "<i></i><i></i><i></i>"; box.appendChild(typing);
+      box.scrollTop = box.scrollHeight;
+      const html = await getAiReply(q);
+      typing.remove();
+      const bb = document.createElement("div"); bb.className = "bubble bot"; bb.innerHTML = html; box.appendChild(bb);
+      lastReplyText = bb.textContent.trim();
+      assistantConversation.push({ role:"assistant", text:lastReplyText });
+      box.scrollTop = box.scrollHeight;
+    });
+
+    $("clearAssistantChat")?.addEventListener("click", () => {
+      assistantConversation.length = 0; lastReplyText = "";
+      if ($("chatMessages")) $("chatMessages").innerHTML = '<div class="welcome-message"><span class="welcome-sparkle">✦</span><h3>Fresh start</h3><p>Ask a medicine, health, or study question.</p></div>';
+    });
+    $("copyLastReply")?.addEventListener("click", () => {
+      if (!lastReplyText) return;
+      const ta = document.createElement("textarea"); ta.value = lastReplyText; document.body.appendChild(ta); ta.select(); document.execCommand("copy"); document.body.removeChild(ta);
+      toast("Answer copied");
+    });
+    document.querySelectorAll("[data-prompt]").forEach(b => b.addEventListener("click", () => { if ($("chatInput")) $("chatInput").value = b.dataset.prompt; $("chatForm")?.requestSubmit(); }));
+
+    // AI Assistant Voice Mic & Live Voice Reply
+    (() => {
+      const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+      let liveMode = false;
+      $("assistantLiveBtn")?.addEventListener("click", () => {
+        liveMode = !liveMode;
+        if ($("assistantLiveBtn")) {
+          $("assistantLiveBtn").textContent = liveMode ? "Live voice: On" : "Live voice: Off";
+          $("assistantLiveBtn").classList.toggle("is-live", liveMode);
+        }
+        if (!liveMode && "speechSynthesis" in window) speechSynthesis.cancel();
+      });
+      $("assistantMicBtn")?.addEventListener("click", () => {
+        if (!SR) return toast("Voice input not supported in this browser.");
+        const rec = new SR();
+        rec.lang = "en-IN";
+        rec.onresult = e => { if ($("chatInput")) $("chatInput").value = e.results?.[0]?.[0]?.transcript || ""; $("chatForm")?.requestSubmit(); };
+        rec.start();
+      });
+      const box = $("chatMessages");
+      if (box) {
+        const observer = new MutationObserver(muts => {
+          if (!liveMode || !("speechSynthesis" in window)) return;
+          for (const m of muts) for (const n of m.addedNodes) {
+            if (n.classList?.contains("bot")) { speechSynthesis.cancel(); speechSynthesis.speak(new SpeechSynthesisUtterance(n.textContent)); }
+          }
+        });
+        observer.observe(box, { childList: true });
+      }
+    })();
+
+    /* 8. Admin Inventory, Arduino Serial, Bluetooth HC-05, Bridge & Voice Review */
+    const INV_KEY = "arogyamedha_inv_v1", NOTICE_KEY = "arogyamedha_notices_v1";
+    let arduinoPort = null, arduinoWriter = null, hc05Socket = null, activeMatchedSlot = null, simConnected = false;
+
+    function isHardwareConnected() { return Boolean(arduinoWriter) || Boolean(hc05Socket && hc05Socket.readyState === WebSocket.OPEN) || simConnected; }
+    function getInventory() {
+      try { const d = JSON.parse(localStorage.getItem(INV_KEY) || "null"); return Array.isArray(d) && d.length ? d : [{ label:"Slot 1 Sample Kit", qty:10 }, { label:"Slot 2 Sample Kit", qty:8 }, { label:"Slot 3 Sample Kit", qty:6 }]; }
+      catch (e) { return [{ label:"Slot 1 Sample Kit", qty:10 }]; }
+    }
+    function renderInventory() {
+      if (!$("adminInventoryRows")) return;
+      const items = getInventory();
+      $("adminInventoryRows").innerHTML = items.map((it, i) => `<tr><td>${escapeHtml(it.label)}</td><td>${escapeHtml(it.qty)}</td><td><span class="tag">Demo stock</span></td><td><button type="button" class="admin-action-mini" data-inv-del="${i}">Remove</button></td></tr>`).join("");
+      $("adminInventoryRows").querySelectorAll("[data-inv-del]").forEach(b => b.addEventListener("click", () => {
+        const next = getInventory(); next.splice(Number(b.dataset.invDel), 1);
+        localStorage.setItem(INV_KEY, JSON.stringify(next)); renderInventory(); refreshAdminOverviewCounts();
+      }));
+    }
+    function refreshAdminOverviewCounts() {
+      if ($("adminUserCount")) $("adminUserCount").textContent = String(Math.max(1, Object.keys(readAccounts()).length));
+      if ($("adminInventoryCount")) $("adminInventoryCount").textContent = String(getInventory().length);
+      if ($("adminMachineCount")) $("adminMachineCount").textContent = isHardwareConnected() ? "1" : "0";
+      if ($("overviewAdminHwStatus")) $("overviewAdminHwStatus").textContent = isHardwareConnected() ? "Connected" : "Ready";
+    }
+    $("adminInventoryForm")?.addEventListener("submit", e => {
+      e.preventDefault();
+      const label = ($("adminItemName")?.value || "").trim(), qty = Number($("adminItemQty")?.value) || 1;
+      if (!label) return;
+      const next = getInventory(); next.unshift({ label, qty });
+      localStorage.setItem(INV_KEY, JSON.stringify(next));
+      if ($("adminItemName")) $("adminItemName").value = ""; renderInventory(); refreshAdminOverviewCounts();
+    });
+    function logSerial(msg) {
+      const ta = $("arduinoLog"); if (!ta) return;
+      ta.value += `[${new Date().toLocaleTimeString()}] ${msg}\n`; ta.scrollTop = ta.scrollHeight;
+    }
+    function setHwUi(text, on = false, linkLabel = "None") {
+      if ($("arduinoStatus")) $("arduinoStatus").textContent = (on ? "● " : "○ ") + text;
+      if ($("connectionStatus")) $("connectionStatus").textContent = (on ? "● " : "○ ") + text;
+      if ($("machineActiveLinkText")) $("machineActiveLinkText").textContent = linkLabel;
+      if ($("overviewControllerText")) $("overviewControllerText").textContent = on ? text : "Ready (9600 baud)";
+      if ($("arduinoDisconnectBtn")) $("arduinoDisconnectBtn").disabled = !on;
+      if ($("arduinoStopBtn")) $("arduinoStopBtn").disabled = !on;
+      if ($("arduinoCloseBtn")) $("arduinoCloseBtn").disabled = !on;
+      refreshAdminOverviewCounts();
+    }
+    async function connectSerial(label) {
+      if (!("serial" in navigator)) {
+        logSerial(`${label}: Web Serial API not available in this browser context.`);
+        return toast("Web Serial requires Chrome/Edge on HTTPS or localhost.");
+      }
+      try {
+        arduinoPort = await navigator.serial.requestPort();
+        await arduinoPort.open({ baudRate: 9600 });
+        arduinoWriter = arduinoPort.writable?.getWriter() || null;
+        simConnected = false;
+        setHwUi(`${label} connected (9600 baud)`, true, label);
+        logSerial(`${label} opened at 9600 baud.`);
+        toast(`${label} connected`);
+      } catch (e) {
+        logSerial(`${label} connection cancelled or failed: ${e.message}`);
+        toast(`${label} not connected.`);
+      }
+    }
+    $("arduinoConnectBtn")?.addEventListener("click", () => connectSerial("USB Serial"));
+    $("hc05ConnectBtn")?.addEventListener("click", () => connectSerial("Bluetooth HC-05"));
+    $("machineUsbBtn")?.addEventListener("click", () => connectSerial("USB Serial"));
+    $("machineBtBtn")?.addEventListener("click", () => connectSerial("Bluetooth HC-05"));
+    $("simulateBtn")?.addEventListener("click", () => {
+      simConnected = !simConnected;
+      setHwUi(simConnected ? "Simulated link active" : "Disconnected", simConnected, simConnected ? "Simulated Link" : "None");
+      logSerial(simConnected ? "Simulated machine connection enabled." : "Simulated machine connection stopped.");
+      toast(simConnected ? "Simulated machine connected" : "Simulated machine disconnected");
+    });
+    $("hc05BridgeConnectBtn")?.addEventListener("click", () => {
+      const url = ($("hc05BridgeUrl")?.value || "").trim();
+      if (!/^wss?:\/\//i.test(url)) {
+        logSerial("Invalid WebSocket bridge URL. Use ws:// or wss://.");
+        return toast("Enter a valid ws:// or wss:// URL.");
+      }
+      try {
+        if (hc05Socket) hc05Socket.close();
+        hc05Socket = new WebSocket(url);
+        logSerial(`Connecting to bridge: ${url}...`);
+        hc05Socket.onopen = () => {
+          simConnected = false;
+          setHwUi("HC-05 bridge connected", true, url);
+          logSerial("Bridge connected: " + url);
+          toast("WebSocket bridge connected");
+        };
+        hc05Socket.onerror = () => {
+          logSerial("Bridge connection error: " + url);
+          toast("WebSocket bridge error.");
+        };
+        hc05Socket.onclose = () => {
+          if (!arduinoWriter && !simConnected) setHwUi("Disconnected", false, "None");
+          logSerial("Bridge closed.");
+        };
+      } catch (e) {
+        logSerial("Bridge error: " + e.message);
+        toast("Could not connect bridge.");
+      }
+    });
+    $("arduinoDisconnectBtn")?.addEventListener("click", async () => {
+      try {
+        if (arduinoWriter) { arduinoWriter.releaseLock(); arduinoWriter = null; }
+        if (arduinoPort) { await arduinoPort.close(); arduinoPort = null; }
+        if (hc05Socket) { hc05Socket.close(); hc05Socket = null; }
+      } catch (e) {}
+      simConnected = false;
+      setHwUi("Disconnected", false, "None");
+      logSerial("Disconnected.");
+      toast("Disconnected");
+    });
+    async function sendCmd(cmd) {
+      const clean = cmd.trim();
+      if (hc05Socket?.readyState === WebSocket.OPEN) {
+        hc05Socket.send(cmd);
+        logSerial(`[BRIDGE] Sent: ${clean}`);
+        return toast(`Bridge sent: ${clean}`);
+      }
+      if (arduinoWriter) {
+        await arduinoWriter.write(new TextEncoder().encode(cmd));
+        logSerial(`[LIVE SERIAL] Sent: ${clean}`);
+        return toast(`Serial sent: ${clean}`);
+      }
+      logSerial(`[READY/PREVIEW] Command queued: ${clean}`);
+      toast(`Command ready: ${clean}`);
+    }
+    $("arduinoStopBtn")?.addEventListener("click", () => sendCmd("X\n"));
+    $("arduinoCloseBtn")?.addEventListener("click", () => sendCmd("CLOSE\n"));
+    document.querySelectorAll("[data-servo-test]").forEach(b => b.addEventListener("click", () => sendCmd(`SLOT${b.dataset.servoTest}\n`)));
+    $("adminClearNoticesBtn")?.addEventListener("click", () => {
+      localStorage.removeItem(NOTICE_KEY);
+      if ($("dispenseNotifications")) $("dispenseNotifications").innerHTML = '<p class="muted">No completed dispensing cycles have been reported yet.</p>';
+    });
+
+    // Multilingual Voice Symptom Matching (Manual Review Only)
+    const SYMPTOMS = [
+      { slot:1, label:"Stomach Pain", words:["stomach","पेट","পেটে","వయிறு","కడుపు","estómago","ventre","मथा"] },
+      { slot:2, label:"Headache", words:["headache","head","सिर","माथा","মাথা","தலைவலி","తలనొప్పి","cabeza","tête","टाउको"] },
+      { slot:3, label:"Fever", words:["fever","बुखार","জ্বর","காய்ச்சல்","జ్వరం","fiebre","fièvre","ताप"] },
+      { slot:4, label:"Cough", words:["cough","खांसी","खाँसी","কাশি","இருமல்","దగ్గు","tos","toux","खोकला"] }
+    ];
+    function handleVoicePhrase(phrase, source) {
+      const low = phrase.toLowerCase();
+      logSerial(`${source} heard: "${phrase}"`);
+      if (/stop|रुको|থামাও|detener|arrêter/.test(low)) {
+        if ($("voiceReviewBanner")) $("voiceReviewBanner").hidden = true;
+        document.querySelectorAll(".servo-test-btn").forEach(b => b.classList.remove("voice-matched"));
+        if ($("voiceStatusMain")) $("voiceStatusMain").textContent = "Stop command recognized. Conveyor stays stopped.";
+        return sendCmd("CLOSE\n");
+      }
+      const match = SYMPTOMS.find(s => s.words.some(w => low.includes(w.toLowerCase())));
+      if (!match) { if ($("voiceStatusMain")) $("voiceStatusMain").textContent = `Heard "${phrase}" — no symptom matched.`; return; }
+      activeMatchedSlot = match.slot;
+      document.querySelectorAll(".servo-test-btn").forEach(b => b.classList.remove("voice-matched"));
+      $(`slotCard${match.slot}`)?.classList.add("voice-matched");
+      if ($("matchedSlotBadge")) $("matchedSlotBadge").textContent = `Slot ${match.slot}: ${match.label} (Manual Review)`;
+      if ($("voiceReviewTitle")) $("voiceReviewTitle").textContent = `Recognized Symptom: ${match.label} → Matched Slot ${match.slot}`;
+      if ($("voiceReviewDesc")) $("voiceReviewDesc").textContent = `[${source}] Heard: "${phrase}". Conveyor remains disabled and no medicine was dispensed automatically.`;
+      if ($("voiceRunEmptyGateBtn")) $("voiceRunEmptyGateBtn").textContent = `⚙ Test Empty Gate Only (SLOT${match.slot})`;
+      if ($("voiceReviewBanner")) $("voiceReviewBanner").hidden = false;
+      if ($("voiceStatusMain")) $("voiceStatusMain").textContent = `Matched ${match.label} (Slot ${match.slot}) for Admin Manual Review.`;
+    }
+    const chips = ["Headache","Stomach Pain","Fever","Cough","मेरा सिर दर्द हो रहा है","আমার মাথা ব্যথা করছে","हमार मथा दुखाता","Stop all"];
+    if ($("voiceQuickChips")) {
+      $("voiceQuickChips").innerHTML = chips.map(p => `<button type="button" data-sim="${escapeHtml(p)}">“${escapeHtml(p)}”</button>`).join("");
+      $("voiceQuickChips").querySelectorAll("[data-sim]").forEach(b => b.addEventListener("click", () => handleVoicePhrase(b.dataset.sim, "Quick Sample")));
+    }
+    $("voiceSimRunBtn")?.addEventListener("click", () => handleVoicePhrase($("voiceSimSelect")?.value || "Headache", "Demo Simulation"));
+    $("voiceRunEmptyGateBtn")?.addEventListener("click", () => { if (activeMatchedSlot) sendCmd(`SLOT${activeMatchedSlot}\n`); });
+    $("voiceClearHighlightBtn")?.addEventListener("click", () => {
+      if ($("voiceReviewBanner")) $("voiceReviewBanner").hidden = true;
+      document.querySelectorAll(".servo-test-btn").forEach(b => b.classList.remove("voice-matched"));
+      if ($("matchedSlotBadge")) $("matchedSlotBadge").textContent = "No slot highlighted";
+    });
+    $("voiceStartBtn")?.addEventListener("click", () => {
+      const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SR) return toast("Use Demo Voice Simulation below.");
+      const rec = new SR();
+      const selLang = $("voiceLanguage")?.value || "en-IN";
+      rec.lang = selLang === "bho" ? "hi-IN" : selLang;
+      $("voiceOrb")?.classList.add("is-active");
+      $("voiceLiveStatus")?.classList.add("listening");
+      rec.onresult = e => handleVoicePhrase(e.results?.[0]?.[0]?.transcript || "", "Microphone");
+      rec.onend = () => { $("voiceOrb")?.classList.remove("is-active"); $("voiceLiveStatus")?.classList.remove("listening"); };
+      rec.start();
+    });
+
+    /* 9. Ambient Web Audio Synthesizer Dock */
+    (() => {
+      let ctx = null, gain = null, playing = false, timer = null, idx = 0;
+      const chords = [[261.63,329.63,392],[220,261.63,329.63],[246.94,293.66,369.99],[196,246.94,293.66]];
+      function playChord() {
+        if (!ctx || !playing) return;
+        const now = ctx.currentTime;
+        chords[idx++ % chords.length].forEach((hz, i) => {
+          const o = ctx.createOscillator(), g = ctx.createGain();
+          o.type = "sine"; o.frequency.value = hz;
+          g.gain.setValueAtTime(0.0001, now); g.gain.exponentialRampToValueAtTime(i === 0 ? 0.04 : 0.02, now + 1.2); g.gain.exponentialRampToValueAtTime(0.0001, now + 6.5);
+          o.connect(g); g.connect(gain); o.start(now); o.stop(now + 6.6);
+        });
+      }
+      $("arogyaMusicToggle")?.addEventListener("click", async () => {
+        if (!ctx) { ctx = new (window.AudioContext || window.webkitAudioContext)(); gain = ctx.createGain(); gain.gain.value = Number($("arogyaMusicVolume")?.value || 35) / 100; gain.connect(ctx.destination); }
+        if (ctx.state === "suspended") await ctx.resume();
+        playing = !playing;
+        if (playing) { playChord(); timer = setInterval(playChord, 6600); } else clearInterval(timer);
+        if ($("arogyaMusicToggle")) $("arogyaMusicToggle").textContent = playing ? "♫ Music: On" : "♫ Music: Off";
+      });
+      $("arogyaMusicVolume")?.addEventListener("input", () => { if (gain && ctx) gain.gain.setTargetAtTime(Number($("arogyaMusicVolume")?.value || 35) / 100, ctx.currentTime, 0.08); });
+      $("arogyaWelcomeVoice")?.addEventListener("click", () => speakAnnouncement("Welcome to आरोग्यमेधा AI (ArogyaMedha AI)."));
+    })();
+
+    // Initialize state & session
+    renderRecords();
+    renderInventory();
+    refreshAdminOverviewCounts();
+    applyAdminVisibility(isCurrentUserAdmin());
+    updateMap("hospital", selectedSearchLocation());
+    try {
+      const s = JSON.parse(sessionStorage.getItem(SESSION_KEY) || "null");
+      if (s && s.email) finishDemoLogin(s.name, s.email, s.role || "user");
+    } catch (e) {}
+  </script>
+</body>
+</html>
